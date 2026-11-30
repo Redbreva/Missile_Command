@@ -89,8 +89,11 @@ rm -rf "$APP_NAME"
 ditto --norsrc --noextattr "$APP" "$APP_NAME"
 rm -rf "$WORK"
 
-xattr -cr "$APP_NAME"
+xattr -cr "$APP_NAME" 2>/dev/null || true
+xattr -dr com.apple.FinderInfo "$APP_NAME" 2>/dev/null || true
+xattr -dr com.apple.ResourceFork "$APP_NAME" 2>/dev/null || true
 codesign --force --deep -s - "$APP_NAME"
+xattr -dr com.apple.FinderInfo "$APP_NAME" 2>/dev/null || true
 codesign --verify --deep --strict "$APP_NAME"
 
 echo "Built $PWD/$APP_NAME"
