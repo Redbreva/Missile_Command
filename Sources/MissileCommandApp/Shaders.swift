@@ -1,290 +1,313 @@
-import Foundation
-import simd
+// Metal shader source, compiled at launch.
+let shaderSource = #"""
+#include <metal_stdlib>
+using namespace metal;
 
-public struct SceneVertex {
-    public var pos: SIMD2<Float>
-    public var uv: SIMD2<Float>
-    public var color: SIMD4<Float>
+struct FSOut {
+    float4 position [[position]];
+    float2 uv;
+};
 
-    public init(pos: SIMD2<Float>, uv: SIMD2<Float> = .zero, color: SIMD4<Float>) {
-        self.pos = pos
-        self.uv = uv
-        self.color = color
-    }
+vertex FSOut fullscreenVertex(uint vid [[vertex_id]]) {
+    float2 p = float2((vid << 1) & 2, vid & 2);
+    FSOut o;
+    o.position = float4(p * 2.0 - 1.0, 0.0, 1.0);
+    o.uv = float2(p.x, 1.0 - p.y);
+    return o;
 }
 
-public struct ExplosionVertex {
-    public var pos: SIMD2<Float>
-    public var localUV: SIMD2<Float>
-    public var colorCore: SIMD4<Float>
-    public var colorMid: SIMD4<Float>
-    public var colorEdge: SIMD4<Float>
-    public var phase: Float
-    public var life: Float
-    public var pad0: Float
-    public var pad1: Float
+// ---------------------------------------------------------------- noise
 
-    public init(
-        pos: SIMD2<Float>,
-        localUV: SIMD2<Float>,
-        colorCore: SIMD4<Float>,
-        colorMid: SIMD4<Float>,
-        colorEdge: SIMD4<Float>,
-        phase: Float,
-        life: Float
-    ) {
-        self.pos = pos
-        self.localUV = localUV
-        self.colorCore = colorCore
-        self.colorMid = colorMid
-        self.colorEdge = colorEdge
-        self.phase = phase
-        self.life = life
-        self.pad0 = 0
-        self.pad1 = 0
-    }
+float hash21(float2 p) {
+    p = fract(p * float2(123.34, 456.21));
+    p += dot(p, p + 45.32);
+    return fract(p.x * p.y);
 }
 
-public struct PostUniforms {
-    public var destRect: SIMD4<Float> // normalized (minX, minY, width, height) in drawable
-    public var displayMode: Int32
-    public var time: Float
-    public var hitFlash: Float
-    public var pad0: Float
-
-    public init(destRect: SIMD4<Float>, displayMode: Int32, time: Float, hitFlash: Float) {
-        self.destRect = destRect
-        self.displayMode = displayMode
-        self.time = time
-        self.hitFlash = hitFlash
-        self.pad0 = 0
-    }
+float vnoise(float2 p) {
+    float2 i = floor(p);
+    float2 f = fract(p);
+    float a = hash21(i);
+    float b = hash21(i + float2(1, 0));
+    float c = hash21(i + float2(0, 1));
+    float d = hash21(i + float2(1, 1));
+    float2 u = f * f * (3.0 - 2.0 * f);
+    return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
 }
 
-public enum MetalShaderSource {
-    public static let source = #"""
-    #include <metal_stdlib>
-    using namespace metal;
-
-    struct SceneVertex {
-        float2 pos;
-        float2 uv;
-        float4 color;
-    };
-
-    struct SceneOut {
-        float4 position [[position]];
-        float2 uv;
-        float4 color;
-    };
-
-    vertex SceneOut sceneVertex(const device SceneVertex *vertices [[buffer(0)]],
-                                uint vid [[vertex_id]]) {
-        SceneOut out;
-        float2 p = vertices[vid].pos;
-        float ndcX = (p.x / 1024.0) * 2.0 - 1.0;
-        float ndcY = 1.0 - (p.y / 768.0) * 2.0;
-        out.position = float4(ndcX, ndcY, 0.0, 1.0);
-        out.uv = vertices[vid].uv;
-        out.color = vertices[vid].color;
-        return out;
+float fbm(float2 p) {
+    float v = 0.0;
+    float a = 0.5;
+    for (int i = 0; i < 5; i++) {
+        v += a * vnoise(p);
+        p = p * 2.03 + float2(17.1, 9.7);
+        a *= 0.5;
     }
-
-    fragment float4 sceneFragment(SceneOut in [[stage_in]]) {
-        return in.color;
-    }
-
-    struct ExplosionVertex {
-        float2 pos;
-        float2 localUV;
-        float4 colorCore;
-        float4 colorMid;
-        float4 colorEdge;
-        float phase;
-        float life;
-        float pad0;
-        float pad1;
-    };
-
-    struct ExplosionOut {
-        float4 position [[position]];
-        float2 localUV;
-        float4 colorCore;
-        float4 colorMid;
-        float4 colorEdge;
-        float phase;
-        float life;
-    };
-
-    vertex ExplosionOut explosionVertex(const device ExplosionVertex *vertices [[buffer(0)]],
-                                        uint vid [[vertex_id]]) {
-        ExplosionOut out;
-        float2 p = vertices[vid].pos;
-        float ndcX = (p.x / 1024.0) * 2.0 - 1.0;
-        float ndcY = 1.0 - (p.y / 768.0) * 2.0;
-        out.position = float4(ndcX, ndcY, 0.0, 1.0);
-        out.localUV = vertices[vid].localUV;
-        out.colorCore = vertices[vid].colorCore;
-        out.colorMid = vertices[vid].colorMid;
-        out.colorEdge = vertices[vid].colorEdge;
-        out.phase = vertices[vid].phase;
-        out.life = vertices[vid].life;
-        return out;
-    }
-
-    fragment float4 explosionFragment(ExplosionOut in [[stage_in]]) {
-        float r = length(in.localUV);
-        if (r > 1.0) {
-            discard_fragment();
-        }
-
-        float angle = atan2(in.localUV.y, in.localUV.x);
-        // Crisp 1980 arcade plasma turbulence & shockwave rings
-        float harmonic = sin(angle * 7.0 + in.phase * 9.0) * 0.045
-                       + cos(angle * 13.0 - in.phase * 14.0) * 0.03;
-        float radialWave = sin(r * 16.0 - in.phase * 18.0) * 0.5 + 0.5;
-
-        float edgeMask = 1.0 - smoothstep(0.92, 1.0, r + harmonic * 0.4);
-        float4 col;
-        float radialMix = clamp(r + harmonic * 0.65, 0.0, 1.0);
-        if (radialMix < 0.36) {
-            col = mix(in.colorCore, in.colorMid, radialMix / 0.36);
-        } else if (radialMix < 0.78) {
-            col = mix(in.colorMid, in.colorEdge, (radialMix - 0.36) / 0.42);
-        } else {
-            col = in.colorEdge;
-        }
-
-        // Outer shockwave rim highlight
-        float rim = smoothstep(0.82, 0.93, r) * (1.0 - smoothstep(0.93, 1.0, r));
-        col.rgb = mix(col.rgb, in.colorCore.rgb * 1.15, rim * 0.45 + radialWave * 0.14);
-
-        // HDR boost for phosphor bloom
-        float fadeOut = 1.0 - smoothstep(0.80, 1.0, in.life);
-        float alpha = edgeMask * fadeOut;
-        return float4(col.rgb * 1.38, alpha);
-    }
-
-    struct PostUniforms {
-        float4 destRect;
-        int displayMode;
-        float time;
-        float hitFlash;
-        float pad0;
-    };
-
-    struct PostOut {
-        float4 position [[position]];
-        float2 uv;
-    };
-
-    vertex PostOut postVertex(uint vid [[vertex_id]]) {
-        // Fullscreen triangle strip: 0..3
-        float2 positions[4] = {
-            float2(-1.0,  1.0),
-            float2(-1.0, -1.0),
-            float2( 1.0,  1.0),
-            float2( 1.0, -1.0)
-        };
-        float2 uvs[4] = {
-            float2(0.0, 0.0),
-            float2(0.0, 1.0),
-            float2(1.0, 0.0),
-            float2(1.0, 1.0)
-        };
-        PostOut out;
-        out.position = float4(positions[vid], 0.0, 1.0);
-        out.uv = uvs[vid];
-        return out;
-    }
-
-    static float3 sampleBloom(texture2d<float> tex, sampler s, float2 uv, float radiusScale) {
-        float2 texel = float2(1.0 / 1600.0, 1.0 / 1200.0) * radiusScale;
-        float3 acc = float3(0.0);
-        float2 offsets[8] = {
-            float2( 1.0,  0.0), float2(-1.0,  0.0),
-            float2( 0.0,  1.0), float2( 0.0, -1.0),
-            float2( 0.707,  0.707), float2(-0.707,  0.707),
-            float2( 0.707, -0.707), float2(-0.707, -0.707)
-        };
-        for (int i = 0; i < 8; i++) {
-            float3 c = tex.sample(s, uv + offsets[i] * texel).rgb;
-            float luma = max(c.r, max(c.g, c.b));
-            acc += max(c - 0.52, float3(0.0)) * smoothstep(0.42, 1.0, luma);
-        }
-        return acc / 8.0;
-    }
-
-    fragment float4 postFragment(PostOut in [[stage_in]],
-                               texture2d<float> sceneTex [[texture(0)]],
-                               constant PostUniforms &u [[buffer(0)]]) {
-        constexpr sampler s(address::clamp_to_edge, filter::linear);
-
-        float2 local = (in.uv - u.destRect.xy) / u.destRect.zw;
-        if (local.x < 0.0 || local.x > 1.0 || local.y < 0.0 || local.y > 1.0) {
-            // Subtle dark cabinet bezel outside 4:3 playfield
-            float edgeDist = max(max(-local.x, local.x - 1.0), max(-local.y, local.y - 1.0));
-            float bezelLine = smoothstep(0.005, 0.0, abs(edgeDist - 0.004));
-            return float4(float3(0.012, 0.016, 0.028) + float3(0.07, 0.11, 0.18) * bezelLine, 1.0);
-        }
-
-        float2 uv = local;
-
-        // Arcade CRT barrel curvature
-        if (u.displayMode == 1) {
-            float2 centered = uv * 2.0 - 1.0;
-            float r2 = dot(centered, centered);
-            centered *= (1.0 + 0.052 * r2);
-            uv = centered * 0.5 + 0.5;
-            if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) {
-                return float4(0.008, 0.010, 0.016, 1.0);
-            }
-        }
-
-        float3 base = sceneTex.sample(s, uv).rgb;
-        float3 bloom = float3(0.0);
-
-        if (u.displayMode == 0) {
-            // Phosphor HD: crisp vector + generous multi-ring phosphor bloom
-            bloom = sampleBloom(sceneTex, s, uv, 3.2) * 0.70
-                  + sampleBloom(sceneTex, s, uv, 7.5) * 0.42;
-        } else if (u.displayMode == 1) {
-            // Arcade CRT: richer bloom + scanlines + subtle aperture grille
-            bloom = sampleBloom(sceneTex, s, uv, 4.0) * 0.85
-                  + sampleBloom(sceneTex, s, uv, 9.0) * 0.48;
-        } else {
-            // Pure Crisp: minimal subtle glow
-            bloom = sampleBloom(sceneTex, s, uv, 2.0) * 0.18;
-        }
-
-        float3 color = base + bloom;
-
-        if (u.displayMode == 1) {
-            // Crisp scanlines
-            float scan = sin(uv.y * 1200.0 * 3.14159265) * 0.5 + 0.5;
-            color *= mix(0.84, 1.04, scan);
-            // Subtle RGB phosphor triad
-            float triad = sin(uv.x * 1600.0 * 3.14159265) * 0.04;
-            color *= float3(1.0 + triad, 1.0 - triad * 0.5, 1.0 + triad * 0.5);
-        }
-
-        // Subtle vignette on Phosphor HD & Arcade CRT
-        if (u.displayMode != 2) {
-            float2 v = (uv - 0.5) * 2.0;
-            float vig = 1.0 - dot(v, v) * (u.displayMode == 1 ? 0.16 : 0.07);
-            color *= clamp(vig, 0.72, 1.0);
-        }
-
-        // Red edge pulse when a city is lost
-        if (u.hitFlash > 0.01) {
-            float2 d = abs(uv - 0.5) * 2.0;
-            float edge = smoothstep(0.55, 1.0, max(d.x, d.y));
-            color += float3(0.85, 0.08, 0.08) * u.hitFlash * (0.22 + 0.55 * edge);
-        }
-
-        // Tone-map HDR highlights smoothly into sRGB display range
-        color = color / (1.0 + color * 0.24);
-        return float4(clamp(color, 0.0, 1.0), 1.0);
-    }
-    """#
+    return v;
 }
+
+// ---------------------------------------------------------------- NORAD night-sky & defense ridge backdrop
+
+struct TerrainU {
+    float4 cam;        // xy centre, zw view size in world units
+    float4 params;     // x time, y unused, z world units per pixel, w seed
+    float4 level;      // xy arena size (1024, 768), z wave, w cityHitFlash (0..1)
+    float4 rockA;      // ground primary tint
+    float4 rockB;      // ground highlight / ridge rim tint
+    float4 rockC;      // city / accent glow
+    float4 edge;       // arena rail accent
+    float4 skyTop;     // zenith sky
+    float4 skyBottom;  // horizon twilight mist
+    float4 cave;       // side panel colour
+    float4 planet;     // cloud / aurora accent
+    float4 lightPos[6];
+    float4 lightCol[6];
+};
+
+float bunkerMound(float x, float centerX) {
+    float dx = abs(x - centerX);
+    return 24.0 * (1.0 - smoothstep(30.0, 68.0, dx));
+}
+
+float groundProfileY(float x) {
+    float base = 104.0;
+    float m = max(bunkerMound(x, 92.0), max(bunkerMound(x, 512.0), bunkerMound(x, 932.0)));
+    return base + m;
+}
+
+fragment float4 terrainFragment(FSOut in [[stage_in]],
+                                constant TerrainU& u [[buffer(0)]],
+                                texture2d<float> sdfTex [[texture(0)]],
+                                sampler s [[sampler(0)]]) {
+    float2 w = float2(u.cam.x + (in.uv.x - 0.5) * u.cam.z, u.cam.y + (0.5 - in.uv.y) * u.cam.w);
+    float t = u.params.x;
+    float2 arena = u.level.xy;
+    float2 normP = w / arena;
+
+    // 1. High-altitude night / twilight sky gradient + soft atmospheric clouds
+    float skyH = clamp(normP.y, 0.0, 1.0);
+    float cloud = fbm(w * float2(0.0028, 0.007) + float2(t * 0.012, 0.0) + u.params.w);
+    float3 col = mix(u.skyBottom.rgb, u.skyTop.rgb, pow(skyH, 0.72));
+    col += u.planet.rgb * pow(cloud, 1.5) * 0.22 * smoothstep(0.12, 0.55, skyH);
+
+    // 2. Twinkling upper-atmosphere stars
+    if (normP.y > 0.25) {
+        float2 sc = floor(w / 18.0);
+        float sh = hash21(sc + 19.4);
+        if (sh < 0.022) {
+            float2 so = float2(hash21(sc + 2.3), hash21(sc + 7.1)) * 0.7 + 0.15;
+            float sd = length(fract(w / 18.0) - so);
+            float tw = 0.55 + 0.45 * sin(t * (2.0 + sh * 24.0) + sh * 31.0);
+            col += float3(0.86, 0.94, 1.0) * smoothstep(0.11, 0.0, sd) * tw * smoothstep(0.25, 0.55, normP.y) * 0.8;
+        }
+    }
+
+    // 3. Distant jagged mountain silhouettes behind the cities & valleys
+    float mtnH = 128.0 + 78.0 * pow(fbm(float2(w.x * 0.0055 + 2.1, u.params.w)), 1.35);
+    if (w.y < mtnH) {
+        col = mix(col, u.skyBottom.rgb * 0.42 + float3(0.02, 0.025, 0.045), 0.85);
+    }
+
+    // 4. Sculpted reinforced NORAD defense ground & 3 bunker mounds
+    float gh = groundProfileY(w.x);
+    if (w.y < gh) {
+        float depth = clamp((gh - w.y) / 48.0, 0.0, 1.0);
+        float strata = fbm(w * float2(0.035, 0.11));
+        float3 gCol = mix(u.rockA.rgb * 0.85, u.rockA.rgb * 0.30, depth);
+        gCol *= 0.82 + 0.34 * strata;
+        // Subtle subterranean bunker grid lines inside terrain
+        float2 tg = fract(w / 32.0);
+        gCol += u.rockB.rgb * 0.06 * (step(tg.x, 0.04) + step(tg.y, 0.04));
+        col = gCol;
+    }
+    // Bright geological / tactical ridge rim contour
+    float ridgeGlow = exp(-abs(w.y - gh) / 1.4) * 0.95 + exp(-abs(w.y - gh) / 7.0) * 0.16;
+    col += u.rockB.rgb * ridgeGlow * step(0.0, w.x) * step(w.x, arena.x);
+
+    // 5. Dynamic point lighting from explosions, launches & smart bombs
+    float3 lit = float3(0);
+    for (int i = 0; i < 6; i++) {
+        float4 lp = u.lightPos[i];
+        if (lp.w <= 0.0) { continue; }
+        float dist = length(lp.xy - w);
+        if (dist > lp.z) { continue; }
+        float att = 1.0 - dist / lp.z;
+        lit += u.lightCol[i].rgb * lp.w * att * att;
+    }
+    col += col * lit * 1.9 + lit * 0.08;
+
+    // City hit thermal flash across the horizon
+    col += float3(1.0, 0.18, 0.12) * u.level.w * 0.35 * smoothstep(260.0, 40.0, abs(w.y - 104.0));
+
+    // 6. Command-center side panels outside the 1024x768 playfield, framed with glowing rail
+    float outside = max(max(-w.x, w.x - arena.x), max(-w.y, w.y - arena.y));
+    if (outside > 0.0) {
+        float3 panel = u.cave.rgb * (0.78 + 0.22 * fbm(w * 0.018));
+        float2 g = fract(w / 36.0);
+        panel += u.edge.rgb * 0.036 * (step(g.x, 0.03) + step(g.y, 0.03));
+        col = mix(col * 0.22, panel, smoothstep(0.0, 6.0, outside));
+    }
+    float rail = exp(-abs(outside) / 1.3) * 0.8 + exp(-abs(outside) / 6.5) * 0.05;
+    col += u.edge.rgb * rail;
+
+    return float4(col, 1.0);
+}
+
+// ---------------------------------------------------------------- sprites
+
+struct SpriteInst {
+    float4 posSize;
+    float4 uv;
+    float4 color;
+    float4 extra;
+};
+
+struct SpriteU {
+    float4 xform;
+};
+
+struct SVOut {
+    float4 position [[position]];
+    float2 uv;
+    float4 color;
+};
+
+vertex SVOut spriteVertex(uint vid [[vertex_id]], uint iid [[instance_id]],
+                          const device SpriteInst* inst [[buffer(0)]],
+                          constant SpriteU& u [[buffer(1)]]) {
+    SpriteInst s = inst[iid];
+    float2 corner = float2(vid & 1, vid >> 1);
+    float2 local = (corner - 0.5) * s.posSize.zw;
+    float c = cos(s.extra.x), sn = sin(s.extra.x);
+    float2 p = float2(local.x * c - local.y * sn, local.x * sn + local.y * c) + s.posSize.xy;
+    SVOut o;
+    o.position = float4((p.x - u.xform.x) * u.xform.z, (p.y - u.xform.y) * u.xform.w, 0.0, 1.0);
+    o.uv = float2(mix(s.uv.x, s.uv.z, corner.x), mix(s.uv.w, s.uv.y, corner.y));
+    o.color = s.color;
+    return o;
+}
+
+fragment float4 spriteFragment(SVOut in [[stage_in]], texture2d<float> tex [[texture(0)]], sampler s [[sampler(0)]]) {
+    return tex.sample(s, in.uv) * in.color;
+}
+
+// ---------------------------------------------------------------- bloom
+
+fragment float4 bloomPrefilter(FSOut in [[stage_in]], texture2d<float> src [[texture(0)]],
+                               sampler s [[sampler(0)]], constant float4& p [[buffer(0)]]) {
+    float2 t = p.zw;
+    float3 c = src.sample(s, in.uv + t * float2(-0.5, -0.5)).rgb
+             + src.sample(s, in.uv + t * float2(0.5, -0.5)).rgb
+             + src.sample(s, in.uv + t * float2(-0.5, 0.5)).rgb
+             + src.sample(s, in.uv + t * float2(0.5, 0.5)).rgb;
+    c *= 0.25;
+    float br = max(c.r, max(c.g, c.b));
+    float knee = p.y;
+    float soft = clamp(br - p.x + knee, 0.0, 2.0 * knee);
+    soft = soft * soft / (4.0 * knee + 1e-4);
+    float contrib = max(soft, br - p.x) / max(br, 1e-4);
+    return float4(min(c * contrib, float3(60.0)), 1.0);
+}
+
+fragment float4 bloomDown(FSOut in [[stage_in]], texture2d<float> src [[texture(0)]],
+                          sampler s [[sampler(0)]], constant float4& p [[buffer(0)]]) {
+    float2 t = p.zw;
+    float3 a = src.sample(s, in.uv + t * float2(-1, -1)).rgb;
+    float3 b = src.sample(s, in.uv + t * float2(1, -1)).rgb;
+    float3 c = src.sample(s, in.uv + t * float2(-1, 1)).rgb;
+    float3 d = src.sample(s, in.uv + t * float2(1, 1)).rgb;
+    float3 e = src.sample(s, in.uv).rgb;
+    return float4((a + b + c + d) * 0.125 + e * 0.5, 1.0);
+}
+
+fragment float4 bloomUp(FSOut in [[stage_in]], texture2d<float> src [[texture(0)]],
+                        sampler s [[sampler(0)]], constant float4& p [[buffer(0)]]) {
+    float2 t = p.zw * p.x;
+    float3 c = src.sample(s, in.uv).rgb * 4.0;
+    c += (src.sample(s, in.uv + t * float2(-1, 0)).rgb + src.sample(s, in.uv + t * float2(1, 0)).rgb
+        + src.sample(s, in.uv + t * float2(0, -1)).rgb + src.sample(s, in.uv + t * float2(0, 1)).rgb) * 2.0;
+    c += src.sample(s, in.uv + t * float2(-1, -1)).rgb + src.sample(s, in.uv + t * float2(1, -1)).rgb
+       + src.sample(s, in.uv + t * float2(-1, 1)).rgb + src.sample(s, in.uv + t * float2(1, 1)).rgb;
+    return float4(c / 16.0 * p.y, 1.0);
+}
+
+// ---------------------------------------------------------------- composite
+
+struct CompU {
+    float4 a;
+    float4 res;
+    float4 flash;
+    float4 shake;
+};
+
+float3 aces(float3 x) {
+    const float a = 2.51, b = 0.03, c = 2.43, d = 0.59, e = 0.14;
+    return clamp((x * (a * x + b)) / (x * (c * x + d) + e), 0.0, 1.0);
+}
+
+fragment float4 compositeFragment(FSOut in [[stage_in]],
+                                  texture2d<float> scene [[texture(0)]],
+                                  texture2d<float> bloom [[texture(1)]],
+                                  sampler s [[sampler(0)]],
+                                  constant CompU& u [[buffer(0)]]) {
+    int mode = int(u.a.x + 0.5);
+    float2 uv = in.uv;
+    float2 res = u.res.xy;
+    float t = u.a.z;
+
+    if (mode == 1) {
+        float2 cc = uv * 2.0 - 1.0;
+        cc *= 1.0 + dot(cc, cc) * float2(0.035, 0.05);
+        uv = cc * 0.5 + 0.5;
+        if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) { return float4(0, 0, 0, 1); }
+    }
+
+    float2 suv = uv;
+    if (mode == 2) {
+        float2 grid = float2(512.0, 320.0);
+        suv = (floor(uv * grid) + 0.5) / grid;
+    }
+
+    float3 col;
+    if (mode == 0) {
+        float2 dir = (uv - 0.5);
+        float ca = 0.0005 * dot(dir, dir) * 4.0;
+        col.r = scene.sample(s, uv - dir * ca).r;
+        col.g = scene.sample(s, uv).g;
+        col.b = scene.sample(s, uv + dir * ca).b;
+    } else {
+        col = scene.sample(s, suv).rgb;
+    }
+    float3 bl = bloom.sample(s, suv).rgb;
+    col += bl * u.a.y;
+    col += u.flash.rgb;
+
+    if (mode == 2) {
+        col = aces(col * 1.2);
+        int2 pp = int2(floor(uv * float2(512.0, 320.0)));
+        const float bayer[16] = { 0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5 };
+        float th = (bayer[(pp.y & 3) * 4 + (pp.x & 3)] + 0.5) / 16.0;
+        float3 sat = clamp(col + (col - dot(col, float3(0.333))) * 0.6, 0.0, 1.0);
+        col = step(float3(0.5 + (th - 0.5) * 0.45), pow(sat, float3(0.8)));
+        col *= u.a.w;
+        return float4(col, 1.0);
+    }
+
+    col = aces(col * 1.05);
+    float2 v = uv - 0.5;
+    col *= 1.0 - dot(v, v) * (mode == 1 ? 0.9 : 0.55);
+
+    if (mode == 1) {
+        float line = sin(uv.y * res.y * 3.14159 / 3.0) * 0.5 + 0.5;
+        col *= 0.72 + 0.28 * line;
+        int m = int(floor(in.position.x)) % 3;
+        float3 mask = m == 0 ? float3(1.0, 0.82, 0.82) : (m == 1 ? float3(0.82, 1.0, 0.82) : float3(0.82, 0.82, 1.0));
+        col *= mask * 1.12;
+    } else {
+        float gr = hash21(in.position.xy + fract(t) * 91.0) - 0.5;
+        col += gr * 0.016;
+    }
+    col *= u.a.w;
+    return float4(col, 1.0);
+}
+"""#
