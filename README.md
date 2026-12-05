@@ -49,20 +49,28 @@ Version **1.1** upgrades the presentation layer with high-resolution procedural 
 
 ## Building & Running
 
+Everything builds outside iCloud Drive, in `~/Developer/Builds/Missile_Command` (`MISSILE_COMMAND_BUILD_DIR` to change it).
+
 ### Build the Standalone `.app` Bundle
 ```zsh
 ./bundle_app.sh
-open "Missile Command.app"
+open ~/Developer/Builds/Missile_Command/"Missile Command.app"
 ```
 
 ### Run Unit Tests
 ```zsh
-swift test
+./run_tests.sh
+```
+
+Make release packages (DMG, zip, checksums in `~/Developer/Builds/Missile_Command/dist/`):
+
+```zsh
+./package_release.sh 1.1
 ```
 
 ### Regenerate Icon & Screenshots (Headless)
 ```zsh
 swift build -c release
-.build/release/MissileCommandApp --icon assets/AppIcon.png
-.build/release/MissileCommandApp --snapshot snapshots
+~/Developer/Builds/Missile_Command/.build/release/MissileCommandApp --icon assets/AppIcon.png
+~/Developer/Builds/Missile_Command/.build/release/MissileCommandApp --snapshot ~/Developer/Builds/Missile_Command/snapshots
 ```
