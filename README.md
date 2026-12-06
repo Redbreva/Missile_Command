@@ -70,7 +70,11 @@ Make release packages (DMG, zip, checksums in `~/Developer/Builds/Missile_Comman
 
 ### Regenerate Icon & Screenshots (Headless)
 ```zsh
-swift build -c release
+./bundle_app.sh
 ~/Developer/Builds/Missile_Command/.build/release/MissileCommandApp --icon assets/AppIcon.png
 ~/Developer/Builds/Missile_Command/.build/release/MissileCommandApp --snapshot ~/Developer/Builds/Missile_Command/snapshots
 ```
+
+## User Guide
+
+The illustrated user guide, `Missile_Command_UserGuide.pdf`, is packed beside the app in the release downloads (from the next release on). The guide is built from `docs/guide/Missile_Command_UserGuide.md` by `python3 docs/guide/build_guide.py` (it needs `wordcraft-cli`, and Swift to check the page layout): the PDF is not kept in the repository, and `./package_release.sh` rebuilds it.
