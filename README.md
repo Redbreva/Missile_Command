@@ -1,4 +1,4 @@
-# Missile Command (macOS Native Edition)
+# Missile Command (macOS Native Edition) — v1.1
 
 A standalone, native macOS recreation of the 1980 Atari arcade classic **Missile Command**, built in Swift with **AppKit**, **Metal**, **AVAudioEngine**, **GameController**, and **CoreHaptics** — with zero external dependencies.
 
@@ -18,7 +18,16 @@ Version **1.1** upgrades the presentation layer with high-resolution procedural 
 |---|---|---|
 | ![Bonus Tally](docs/05_bonus_tally.png) | ![Arcade CRT](docs/10_crt.png) | ![8-Colour Micro](docs/11_micro.png) |
 
-## Features
+## Downloads
+
+| Release | What | Files |
+|---|---|---|
+| **v1.1** | Current version (this code) | `Missile-Command-v1.1-macOS.zip` |
+| **v1.0** | First release | `Missile-Command-v1.0-macOS-arm64.dmg`, `Missile-Command-v1.0-macOS-arm64.zip` |
+
+Both are on the [Releases](../../releases) page. The app is ad hoc signed, not notarised: the first time, right-click **Missile Command.app** and choose **Open** (or allow it in **System Settings › Privacy & Security**).
+
+## Key Features
 
 - **Authentic 1980 Arcade Gameplay (`MissileCommandCore`)**:
   - Three ABM batteries: **Alpha** (Left), **Delta** (Center — high-velocity fast interceptor), and **Omega** (Right), each with a 10-missile `1-2-3-4` pyramid reserve plus `LOW` and `OUT` indicators.
@@ -35,19 +44,27 @@ Version **1.1** upgrades the presentation layer with high-resolution procedural 
   - **8-Colour Micro**: Retro 8-bit micro ordered Bayer dithering and crisp 3-bit hardware colours.
 - **48 kHz Stereo Chip Synth + Reverb**:
   - Real-time polyBLEP square and 17-bit LFSR noise audio synthesis routed through a subtle hall reverb, with stereo-panned ABM launches, filtered fireball detonations, city collapses, bonus tally chimes, continuous flyer/smart-bomb warbles, and original title & game-over stingers.
-- **Full Multi-Device Controls**:
-  - **Mouse / Trackpad**: Move cursor for 1:1 aiming; Left-click fires Nearest battery (or Left **Alpha** in 3-Button mode); Right-click fires fast **Delta** battery (or Right **Omega** in 3-Button mode); Middle-click fires **Delta**. Switch anytime in **Game → Toggle Mouse Fire Mode** or on the menu.
-  - **Keyboard**: Arrow keys aim (`Shift` for fine aim), `A`/`Z`/`1` Left (**Alpha**), `S`/`X`/`2` Center Fast (**Delta**), `D`/`C`/`3` Right (**Omega**), `Space`/`Return` Smart Nearest / Start, `P`/`Esc` Pause, `G` Cycle Display Mode, `M` Mute, `F` Toggle Fullscreen.
-  - **PS5 DualSense / DualShock 4 & Xbox Wireless**:
-    - **Left or Right Stick / D-Pad**: Smooth analog aiming or fine digital aim.
-    - **L1 / L2 / Square (PS) / LB / LT / X (Xbox)**: Fire Left (**Alpha**).
-    - **Triangle (PS) / Y (Xbox)**: Fire Center Fast (**Delta**).
-    - **R1 / R2 / Circle (PS) / RB / RT / B (Xbox)**: Fire Right (**Omega**).
-    - **Cross (PS) / A (Xbox)**: Smart Nearest / Confirm.
-    - **Options (PS) / Menu (Xbox)**: Pause / Resume.
-    - Includes CoreHaptics rumble and palette/damage-reactive DualSense light bar illumination.
 
-## Building & Running
+## Controls
+
+- **Mouse / Trackpad**: Move cursor for 1:1 aiming; Left-click fires Nearest battery (or Left **Alpha** in 3-Button mode); Right-click fires fast **Delta** battery (or Right **Omega** in 3-Button mode); Middle-click fires **Delta**. Switch anytime in **Game → Toggle Mouse Fire Mode** or on the menu.
+- **Keyboard**: Arrow keys aim (`Shift` for fine aim), `A`/`Z`/`1` Left (**Alpha**), `S`/`X`/`2` Center Fast (**Delta**), `D`/`C`/`3` Right (**Omega**), `Space`/`Return` Smart Nearest / Start, `P`/`Esc` Pause, `G` Cycle Display Mode, `M` Mute, `F` Toggle Fullscreen.
+- **PS5 DualSense / DualShock 4 & Xbox Wireless**:
+  - **Left or Right Stick / D-Pad**: Smooth analog aiming or fine digital aim.
+  - **L1 / L2 / Square (PS) / LB / LT / X (Xbox)**: Fire Left (**Alpha**).
+  - **Triangle (PS) / Y (Xbox)**: Fire Center Fast (**Delta**).
+  - **R1 / R2 / Circle (PS) / RB / RT / B (Xbox)**: Fire Right (**Omega**).
+  - **Cross (PS) / A (Xbox)**: Smart Nearest / Confirm.
+  - **Options (PS) / Menu (Xbox)**: Pause / Resume.
+  - Includes CoreHaptics rumble and palette/damage-reactive DualSense light bar illumination.
+
+## User Guide
+
+The illustrated user guide, `Missile_Command_UserGuide.pdf`, is packed beside the app in the release downloads (from the next release on).
+
+It is built from `docs/guide/Missile_Command_UserGuide.md` by `python3 docs/guide/build_guide.py` (it needs `wordcraft-cli`, and Swift to check the page layout). Edit the Markdown, not the PDF: the PDF is not kept in the repository, and `./package_release.sh` rebuilds it.
+
+## Building & Testing
 
 Everything builds outside iCloud Drive, in `~/Developer/Builds/Missile_Command` (`MISSILE_COMMAND_BUILD_DIR` to change it).
 
@@ -75,6 +92,13 @@ Make release packages (DMG, zip, checksums in `~/Developer/Builds/Missile_Comman
 ~/Developer/Builds/Missile_Command/.build/release/MissileCommandApp --snapshot ~/Developer/Builds/Missile_Command/snapshots
 ```
 
-## User Guide
+## Project Structure
 
-The illustrated user guide, `Missile_Command_UserGuide.pdf`, is packed beside the app in the release downloads (from the next release on). The guide is built from `docs/guide/Missile_Command_UserGuide.md` by `python3 docs/guide/build_guide.py` (it needs `wordcraft-cli`, and Swift to check the page layout): the PDF is not kept in the repository, and `./package_release.sh` rebuilds it.
+| Path | What |
+|---|---|
+| `Sources/MissileCommandCore/` | The game: engine (`GameEngine.swift`), entities, waves (`WaveConfig.swift`), the wave colours (`ArcadePalettes.swift`), high scores |
+| `Sources/MissileCommandApp/` | The Mac app: Metal renderer and shaders (`Renderer.swift`, `Shaders.swift`), art and sprite atlas, screens and effects, audio, input, app icon and `--snapshot` |
+| `Tests/MissileCommandCoreTests/` | The tests |
+| `assets/` | The app icon |
+| `docs/` | The gallery pictures, and `guide/` (the user guide's source) |
+| `bundle_app.sh`, `run_tests.sh`, `package_release.sh` | Build the app, run the tests, make the release downloads |
