@@ -45,9 +45,12 @@ enum Snapshot {
             print("wrote \(url.path)")
         }
 
-        // Title + High Scores
+        // Title + High Scores + BBC Title
         scene.debugAdvanceTitle(2.2)
         shoot("00_title")
+        scene.displayMode = .micro
+        shoot("00_title_bbc")
+        scene.displayMode = .modern
         scene.debugAdvanceTitle(8.0)
         shoot("01_title_scores")
 
@@ -122,6 +125,34 @@ enum Snapshot {
         scene.displayMode = .micro
         shoot("11_micro")
         scene.displayMode = .modern
+
+        // Narrow resized window check (960x720 min-width layout must never overlap arena)
+        let narrow = CGSize(width: 960, height: 720)
+        let npx = (w: 1920, h: 1440)
+        scene.debugSetView(narrow, pixelHeight: CGFloat(npx.h))
+        scene.buildFrame(frame)
+        let nd = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: renderer.outputFormat, width: npx.w, height: npx.h, mipmapped: false)
+        nd.usage = [.renderTarget, .shaderRead]
+        nd.storageMode = .shared
+        if let tex = device.makeTexture(descriptor: nd), let cb = renderer.queue.makeCommandBuffer() {
+            renderer.render(frame, to: tex, commandBuffer: cb)
+            cb.commit()
+            cb.waitUntilCompleted()
+            var bytes = [UInt8](repeating: 0, count: npx.w * npx.h * 4)
+            tex.getBytes(&bytes, bytesPerRow: npx.w * 4, from: MTLRegionMake2D(0, 0, npx.w, npx.h), mipmapLevel: 0)
+            let cs = CGColorSpace(name: CGColorSpace.sRGB)!
+            let info = CGBitmapInfo.byteOrder32Little.rawValue | CGImageAlphaInfo.noneSkipFirst.rawValue
+            if let ctx = CGContext(data: &bytes, width: npx.w, height: npx.h, bitsPerComponent: 8, bytesPerRow: npx.w * 4, space: cs,
+                                   bitmapInfo: info), let img = ctx.makeImage() {
+                let url = dir.appendingPathComponent("13_narrow_resize.png")
+                if let dest = CGImageDestinationCreateWithURL(url as CFURL, UTType.png.identifier as CFString, 1, nil) {
+                    CGImageDestinationAddImage(dest, img, nil)
+                    CGImageDestinationFinalize(dest)
+                }
+                print("wrote \(url.path)")
+            }
+        }
+        scene.debugSetView(points, pixelHeight: CGFloat(px.h))
         scene.debugPause()
         shoot("12_pause")
     }

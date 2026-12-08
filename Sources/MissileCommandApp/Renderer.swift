@@ -54,7 +54,7 @@ enum RenderDisplayMode: Int, CaseIterable {
         switch self {
         case .modern: return "MODERN HD"
         case .crt: return "ARCADE CRT"
-        case .micro: return "8-COLOUR MICRO"
+        case .micro: return "BBC MICRO"
         }
     }
 }
@@ -66,11 +66,15 @@ final class FrameData {
     var worldXform = SIMD4<Float>(0, 0, 1, 1)
     var hudXform = SIMD4<Float>(0, 0, 1, 1)
     var composite = CompositeUniforms()
+    var isRetro = false
+    var arenaClipUV: SIMD4<Float>?
 
     func reset() {
         terrain = nil
         world.removeAll(keepingCapacity: true)
         hud.removeAll(keepingCapacity: true)
+        isRetro = false
+        arenaClipUV = nil
     }
 }
 
@@ -90,6 +94,7 @@ final class Renderer {
     private var linearClamp: MTLSamplerState!
     private var linearRepeat: MTLSamplerState!
     private var mipSampler: MTLSamplerState!
+    private var nearestSampler: MTLSamplerState!
 
     private var sceneTex: MTLTexture?
     private var bloomTex: [MTLTexture] = []
@@ -168,6 +173,11 @@ final class Renderer {
         sd.mipFilter = .linear
         sd.maxAnisotropy = 4
         mipSampler = device.makeSamplerState(descriptor: sd)
+        sd.minFilter = .nearest
+        sd.magFilter = .nearest
+        sd.mipFilter = .notMipmapped
+        sd.maxAnisotropy = 1
+        nearestSampler = device.makeSamplerState(descriptor: sd)
     }
 
     private func makeAtlasTexture() -> MTLTexture? {
@@ -250,14 +260,25 @@ final class Renderer {
                 enc.setFragmentSamplerState(linearRepeat, index: 0)
                 enc.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
             }
+            let spriteSampler: MTLSamplerState = frame.isRetro ? nearestSampler : mipSampler
             enc.setRenderPipelineState(spritePSO)
             enc.setVertexBuffer(buffer, offset: 0, index: 0)
             enc.setFragmentTexture(atlasTexture, index: 0)
-            enc.setFragmentSamplerState(mipSampler, index: 0)
+            enc.setFragmentSamplerState(spriteSampler, index: 0)
             if worldCount > 0 {
+                if let clip = frame.arenaClipUV {
+                    let sx = max(0, Int((Double(clip.x) * Double(sceneTex.width)).rounded()))
+                    let sy = max(0, Int((Double(clip.y) * Double(sceneTex.height)).rounded()))
+                    let ex = min(sceneTex.width, Int((Double(clip.z) * Double(sceneTex.width)).rounded()))
+                    let ey = min(sceneTex.height, Int((Double(clip.w) * Double(sceneTex.height)).rounded()))
+                    if ex > sx && ey > sy {
+                        enc.setScissorRect(MTLScissorRect(x: sx, y: sy, width: ex - sx, height: ey - sy))
+                    }
+                }
                 var x = frame.worldXform
                 enc.setVertexBytes(&x, length: 16, index: 1)
                 enc.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: 4, instanceCount: worldCount)
+                enc.setScissorRect(MTLScissorRect(x: 0, y: 0, width: sceneTex.width, height: sceneTex.height))
             }
             if hudCount > 0 {
                 var x = frame.hudXform
@@ -282,7 +303,7 @@ final class Renderer {
             enc.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
             enc.endEncoding()
         }
-        if !bloomTex.isEmpty {
+        if !bloomTex.isEmpty && frame.composite.a.y > 0.001 {
             pass(bloomTex[0], sceneTex, prefilterPSO,
                  SIMD4(1.18, 0.35, 1 / Float(sceneTex.width), 1 / Float(sceneTex.height)), load: false)
             for i in 1..<bloomTex.count {
@@ -302,10 +323,11 @@ final class Renderer {
         if let enc = cb.makeRenderCommandEncoder(descriptor: cp) {
             var cu = frame.composite
             cu.res = SIMD4(Float(target.width), Float(target.height), 0, 0)
+            let compSampler: MTLSamplerState = Int(cu.a.x + 0.5) == 2 ? nearestSampler : linearClamp
             enc.setRenderPipelineState(compositePSO)
             enc.setFragmentTexture(sceneTex, index: 0)
             enc.setFragmentTexture(bloomTex.first ?? sceneTex, index: 1)
-            enc.setFragmentSamplerState(linearClamp, index: 0)
+            enc.setFragmentSamplerState(compSampler, index: 0)
             enc.setFragmentBytes(&cu, length: MemoryLayout<CompositeUniforms>.stride, index: 0)
             enc.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
             enc.endEncoding()

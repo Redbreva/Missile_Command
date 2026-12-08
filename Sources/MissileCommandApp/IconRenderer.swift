@@ -42,14 +42,14 @@ enum IconRenderer {
         let mtn = Art.path([(100, 100), (100, 355), (255, 440), (410, 340), (590, 425), (760, 350), (924, 415), (924, 100)])
         Art.fill(ctx, mtn, Art.rgb(0.04, 0.05, 0.11, 0.92))
 
-        // Sculpted NORAD defense ground contour + side bunker mound
+        // Sculpted dark geological defense terrain & left bunker hillside
         let ground = Art.path([(100, 100), (100, 290), (245, 290), (315, 225), (710, 225), (780, 290), (924, 290), (924, 100)])
-        Art.linear(ctx, ground, [Art.rgb(0.86, 0.65, 0.06), Art.rgb(0.38, 0.24, 0.04)],
+        Art.linear(ctx, ground, [Art.rgb(0.24, 0.20, 0.16), Art.rgb(0.09, 0.08, 0.07)],
                    CGPoint(x: 512, y: 290), CGPoint(x: 512, y: 100))
         let ridge = Art.path([(100, 290), (245, 290), (315, 225), (710, 225), (780, 290), (924, 290)], close: false)
-        Art.stroke(ctx, ridge, Art.rgb(1.0, 0.88, 0.35), 4.5)
+        Art.stroke(ctx, ridge, Art.rgb(0.86, 0.68, 0.30, 0.78), 3.0)
 
-        // Illustrated Futuristic Metropolis City in valley below
+        // Realistic nocturnal metropolitan skyline in valley
         ctx.saveGState()
         ctx.beginTransparencyLayer(auxiliaryInfo: nil)
         ctx.translateBy(x: 512 - 180, y: 222)
@@ -59,35 +59,38 @@ enum IconRenderer {
         ctx.endTransparencyLayer()
         ctx.restoreGState()
 
-        // Reinforced Command Bunker on left mound
+        // Hardened concrete NORAD silo bunker on left ridge
         ctx.saveGState()
         ctx.translateBy(x: 118, y: 286)
         ctx.scaleBy(x: 2.3, y: 2.3)
         Art.drawSiloIntact(ctx)
         ctx.restoreGState()
 
-        // Glowing ICBM enemy reentry trails from upper sky
-        Art.line(ctx, (220, 924), (475, 625), Art.rgb(1.0, 0.24, 0.22, 0.85), 7)
-        Art.line(ctx, (810, 924), (605, 600), Art.rgb(1.0, 0.24, 0.22, 0.85), 7)
+        // Hypersonic ICBM reentry plasma trails from upper atmosphere
+        Art.line(ctx, (220, 924), (475, 625), Art.rgb(1.0, 0.26, 0.14, 0.28), 16)
+        Art.line(ctx, (220, 924), (475, 625), Art.rgb(1.0, 0.56, 0.28, 0.92), 4.5)
+        Art.line(ctx, (810, 924), (605, 600), Art.rgb(1.0, 0.26, 0.14, 0.28), 16)
+        Art.line(ctx, (810, 924), (605, 600), Art.rgb(1.0, 0.56, 0.28, 0.92), 4.5)
 
-        // Supersonic ABM interceptor streak from left bunker into intercept core
-        Art.line(ctx, (198, 354), (528, 578), Art.rgb(0.28, 0.84, 1.0, 0.95), 7)
+        // Supersonic ABM interceptor exhaust streak from left bunker
+        Art.line(ctx, (198, 354), (528, 578), Art.rgb(0.32, 0.84, 1.0, 0.30), 14)
+        Art.line(ctx, (198, 354), (528, 578), Art.rgb(0.82, 0.96, 1.0, 0.96), 4.0)
 
-        // Volumetric HDR plasma fireball intercept burst (NO flat concentric circles!)
-        Art.radial(ctx, [Art.rgb(1.0, 0.32, 0.14, 0.80), Art.rgb(1.0, 0.18, 0.06, 0)],
-                   center: CGPoint(x: 530, y: 580), radius: 270)
+        // Billowing thermobaric intercept detonation burst
+        Art.radial(ctx, [Art.rgb(1.0, 0.36, 0.12, 0.72), Art.rgb(0.92, 0.16, 0.04, 0)],
+                   center: CGPoint(x: 530, y: 580), radius: 280)
         ctx.saveGState()
-        ctx.translateBy(x: 530 - 190, y: 580 - 190)
-        ctx.scaleBy(x: 380, y: 380)
+        ctx.translateBy(x: 530 - 185, y: 580 - 185)
+        ctx.scaleBy(x: 370, y: 370)
         Art.drawFireballCore(ctx)
         ctx.restoreGState()
-        Art.radial(ctx, [Art.rgb(1, 0.98, 0.85, 0.95), Art.rgb(1, 0.72, 0.2, 0)],
-                   center: CGPoint(x: 530, y: 580), radius: 130)
+        Art.radial(ctx, [Art.rgb(1, 0.98, 0.88, 0.95), Art.rgb(1, 0.68, 0.22, 0.35), Art.rgb(1, 0.45, 0.1, 0)],
+                   center: CGPoint(x: 530, y: 580), radius: 135, locations: [0, 0.45, 1])
 
-        // Tactical reticle centered over interception
+        // Crisp hairline NORAD tactical reticle over intercept point
         ctx.saveGState()
-        ctx.translateBy(x: 530 - 96, y: 580 - 96)
-        ctx.scaleBy(x: 6.0, y: 6.0)
+        ctx.translateBy(x: 530 - 88, y: 580 - 88)
+        ctx.scaleBy(x: 5.5, y: 5.5)
         Art.drawCrosshair(ctx)
         ctx.restoreGState()
 

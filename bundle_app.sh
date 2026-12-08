@@ -21,8 +21,8 @@ if [[ ! -x "$BIN_PATH" ]]; then
 fi
 
 APP_NAME="Missile Command.app"
-VERSION="1.1.0"
-BUILD_NUM="2"
+VERSION="1.2.0"
+BUILD_NUM="3"
 
 WORK="$(mktemp -d)"
 APP="$WORK/$APP_NAME"
@@ -33,7 +33,7 @@ chmod +x "$APP/Contents/MacOS/MissileCommandApp"
 
 # Generate 1024x1024 AppIcon.png if needed, then build AppIcon.icns with sips + iconutil
 mkdir -p assets
-if [[ ! -f "assets/AppIcon.png" ]]; then
+if [[ ! -f "assets/AppIcon.png" || "Sources/MissileCommandApp/IconRenderer.swift" -nt "assets/AppIcon.png" || "Sources/MissileCommandApp/Art.swift" -nt "assets/AppIcon.png" ]]; then
     "$BIN_PATH" --icon "assets/AppIcon.png"
 fi
 

@@ -144,11 +144,18 @@ final class Effects {
         }
     }
 
-    func draw(into batch: inout SpriteBatch) {
+    func draw(into batch: inout SpriteBatch, isRetro: Bool = false) {
         for p in particles {
             let t = 1 - p.life / p.maxLife
             let size = p.size0 + (p.size1 - p.size0) * t
             let c = lerp(p.c0, p.c1, t)
+            if isRetro {
+                if p.sprite == S.smoke || p.sprite == S.flare || p.sprite == S.ring || p.sprite == S.dot { continue }
+                let px = max(3, min(7, size * 0.55))
+                let retroCol = RGBA(min(1, c.x), min(1, c.y), min(1, c.z), 1)
+                batch.sprite("white", x: p.p.x, y: p.p.y, w: px, h: px, color: retroCol)
+                continue
+            }
             let name = Effects.spriteNames[p.sprite]
             if p.stretch > 0 {
                 let speed = simd_length(p.v)

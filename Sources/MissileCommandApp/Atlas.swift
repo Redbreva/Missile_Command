@@ -16,17 +16,18 @@ struct Glyph {
 }
 
 enum FontStyle: Int, CaseIterable {
-    case display, body, mono
+    case display, body, mono, pixel
 
     var names: [String] {
         switch self {
         case .display: return ["AvenirNextCondensed-Heavy", "Futura-CondensedExtraBold", "HelveticaNeue-CondensedBlack"]
         case .body: return ["AvenirNextCondensed-DemiBold", "AvenirNext-DemiBold", "HelveticaNeue-Medium"]
         case .mono: return ["Menlo-Bold", "Monaco"]
+        case .pixel: return ["Menlo-Bold"]
         }
     }
 
-    var pixelSize: CGFloat { 72 }
+    var pixelSize: CGFloat { self == .pixel ? 48 : 72 }
 }
 
 /// Builds the single texture atlas holding every sprite and font glyph, all drawn procedurally in code.
@@ -68,14 +69,33 @@ final class Atlas {
         }
 
         Art.register(add)
+        RetroArt.register(add)
 
         // Glyphs
         for style in FontStyle.allCases {
+            let extra: [UInt32] = [0x2190, 0x2191, 0x2192, 0x2193, 0xB7, 0xD7, 0x2013, 0x2014, 0x203A, 0x2715, 0x25A1, 0x25CB, 0x25B3]
+            if style == .pixel {
+                let px: CGFloat = 6 // 8 * 6 = 48
+                let pad: CGFloat = 4
+                let adv: CGFloat = 9 * px
+                let cw = Int(ceil(8 * px + pad * 2))
+                let ch = Int(ceil(8 * px + pad * 2))
+                fontMetrics[style] = (7 * px, px)
+                for scalar in Array(32...126).map(UInt32.init) + extra {
+                    let c = Character(UnicodeScalar(scalar)!)
+                    let name = "glyph.\(style.rawValue).\(scalar)"
+                    glyphs[style, default: [:]][c] = Glyph(rect: AtlasRect(uv: .zero, pixelSize: .zero), advance: adv,
+                                                             cell: CGSize(width: cw, height: ch), descentPad: pad + px, pad: pad)
+                    jobs.append(Job(name: name, w: cw, h: ch, draw: { ctx in
+                        RetroArt.drawGlyph8x8(ctx, ch: c, origin: CGPoint(x: pad, y: pad), px: px)
+                    }))
+                }
+                continue
+            }
             let font = Atlas.font(style)
             let ascent = CTFontGetAscent(font), descent = CTFontGetDescent(font)
             fontMetrics[style] = (ascent, descent)
             let pad: CGFloat = 6
-            let extra: [UInt32] = [0x2190, 0x2191, 0x2192, 0x2193, 0xB7, 0xD7, 0x2013, 0x2014, 0x203A, 0x2715, 0x25A1, 0x25CB, 0x25B3]
             for scalar in Array(32...126).map(UInt32.init) + extra {
                 let ch = Character(UnicodeScalar(scalar)!)
                 let str = String(ch)

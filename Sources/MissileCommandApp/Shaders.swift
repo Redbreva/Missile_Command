@@ -81,50 +81,76 @@ fragment float4 terrainFragment(FSOut in [[stage_in]],
                                 sampler s [[sampler(0)]]) {
     float2 w = float2(u.cam.x + (in.uv.x - 0.5) * u.cam.z, u.cam.y + (0.5 - in.uv.y) * u.cam.w);
     float t = u.params.x;
+    bool retro = u.params.y > 0.5;
     float2 arena = u.level.xy;
     float2 normP = w / arena;
 
-    // 1. High-altitude night / twilight sky gradient + soft atmospheric clouds
+    if (retro) {
+        // Authentic 1980 BBC Micro / Atari arcade mode: jet-black sky, stepped pixel ridge terrain, crisp border frame
+        float outside = max(max(-w.x, w.x - arena.x), max(-w.y, w.y - arena.y));
+        if (outside > 2.4) {
+            return float4(0.0, 0.0, 0.0, 1.0);
+        }
+        if (outside >= 0.0 && outside <= 2.4) {
+            return float4(u.edge.rgb, 1.0);
+        }
+        float qx = floor(w.x / 4.0) * 4.0 + 2.0;
+        float qy = floor(w.y / 4.0) * 4.0 + 2.0;
+        float gh = floor(groundProfileY(qx) / 4.0) * 4.0;
+        float3 col = float3(0.0);
+        if (qy < gh) {
+            col = qy >= gh - 4.0 ? u.rockB.rgb : u.rockA.rgb;
+        }
+        col += float3(0.75, 0.12, 0.08) * u.level.w * 0.45;
+        return float4(col, 1.0);
+    }
+
+    // 1. Realistic high-altitude nocturnal stratosphere sky gradient + faint cirrus haze
     float skyH = clamp(normP.y, 0.0, 1.0);
     float cloud = fbm(w * float2(0.0028, 0.007) + float2(t * 0.012, 0.0) + u.params.w);
-    float3 col = mix(u.skyBottom.rgb, u.skyTop.rgb, pow(skyH, 0.72));
-    col += u.planet.rgb * pow(cloud, 1.5) * 0.22 * smoothstep(0.12, 0.55, skyH);
+    float3 zenith = u.skyTop.rgb * 0.55;
+    float3 horizon = mix(float3(0.055, 0.070, 0.115), u.skyBottom.rgb * 0.45, 0.50);
+    float3 col = mix(horizon, zenith, pow(skyH, 0.68));
+    col += mix(float3(0.14, 0.18, 0.24), u.planet.rgb * 0.55, 0.35) * pow(cloud, 1.7) * 0.16 * smoothstep(0.14, 0.58, skyH);
 
-    // 2. Twinkling upper-atmosphere stars
+    // 2. Pinpoint high-altitude starfield
     if (normP.y > 0.25) {
         float2 sc = floor(w / 18.0);
         float sh = hash21(sc + 19.4);
-        if (sh < 0.022) {
+        if (sh < 0.020) {
             float2 so = float2(hash21(sc + 2.3), hash21(sc + 7.1)) * 0.7 + 0.15;
             float sd = length(fract(w / 18.0) - so);
-            float tw = 0.55 + 0.45 * sin(t * (2.0 + sh * 24.0) + sh * 31.0);
-            col += float3(0.86, 0.94, 1.0) * smoothstep(0.11, 0.0, sd) * tw * smoothstep(0.25, 0.55, normP.y) * 0.8;
+            float tw = 0.60 + 0.40 * sin(t * (2.0 + sh * 22.0) + sh * 31.0);
+            col += float3(0.88, 0.94, 1.0) * smoothstep(0.09, 0.0, sd) * tw * smoothstep(0.25, 0.55, normP.y) * 0.72;
         }
     }
 
-    // 3. Distant jagged mountain silhouettes behind the cities & valleys
-    float mtnH = 128.0 + 78.0 * pow(fbm(float2(w.x * 0.0055 + 2.1, u.params.w)), 1.35);
+    // 3. Distant layered atmospheric mountain silhouettes
+    float mtnBack = 148.0 + 92.0 * pow(fbm(float2(w.x * 0.004 + 6.4, u.params.w)), 1.45);
+    if (w.y < mtnBack) {
+        col = mix(col, float3(0.032, 0.038, 0.056) + u.skyBottom.rgb * 0.12, 0.80);
+    }
+    float mtnH = 122.0 + 72.0 * pow(fbm(float2(w.x * 0.0055 + 2.1, u.params.w)), 1.35);
     if (w.y < mtnH) {
-        col = mix(col, u.skyBottom.rgb * 0.42 + float3(0.02, 0.025, 0.045), 0.85);
+        col = mix(col, float3(0.018, 0.022, 0.034) + u.skyBottom.rgb * 0.08, 0.92);
     }
 
-    // 4. Sculpted reinforced NORAD defense ground & 3 bunker mounds
+    // 4. Realistic grounded basalt/shale terrain & reinforced bunker embankments
     float gh = groundProfileY(w.x);
     if (w.y < gh) {
-        float depth = clamp((gh - w.y) / 48.0, 0.0, 1.0);
-        float strata = fbm(w * float2(0.035, 0.11));
-        float3 gCol = mix(u.rockA.rgb * 0.85, u.rockA.rgb * 0.30, depth);
-        gCol *= 0.82 + 0.34 * strata;
-        // Subtle subterranean bunker grid lines inside terrain
-        float2 tg = fract(w / 32.0);
-        gCol += u.rockB.rgb * 0.06 * (step(tg.x, 0.04) + step(tg.y, 0.04));
+        float depth = clamp((gh - w.y) / 56.0, 0.0, 1.0);
+        float strata = fbm(w * float2(0.04, 0.14));
+        float fine = vnoise(w * 0.22);
+        float3 baseRock = mix(float3(0.14, 0.125, 0.115), u.rockA.rgb * 0.34, 0.38);
+        float3 deepRock = mix(float3(0.045, 0.045, 0.052), u.rockA.rgb * 0.12, 0.32);
+        float3 gCol = mix(baseRock, deepRock, depth);
+        gCol *= 0.80 + 0.34 * strata + 0.12 * (fine - 0.5);
         col = gCol;
     }
-    // Bright geological / tactical ridge rim contour
-    float ridgeGlow = exp(-abs(w.y - gh) / 1.4) * 0.95 + exp(-abs(w.y - gh) / 7.0) * 0.16;
-    col += u.rockB.rgb * ridgeGlow * step(0.0, w.x) * step(w.x, arena.x);
+    float ridgeGlow = exp(-abs(w.y - gh) / 1.4) * 0.42 + exp(-abs(w.y - gh) / 6.0) * 0.08;
+    col += mix(float3(0.45, 0.50, 0.58), u.rockB.rgb * 0.72, 0.55) * ridgeGlow * step(0.0, w.x) * step(w.x, arena.x);
 
-    // 5. Dynamic point lighting from explosions, launches & smart bombs
+    // 5. Dynamic atmospheric & terrain lighting from detonations & missile exhaust
     float3 lit = float3(0);
     for (int i = 0; i < 6; i++) {
         float4 lp = u.lightPos[i];
@@ -134,20 +160,20 @@ fragment float4 terrainFragment(FSOut in [[stage_in]],
         float att = 1.0 - dist / lp.z;
         lit += u.lightCol[i].rgb * lp.w * att * att;
     }
-    col += col * lit * 1.9 + lit * 0.08;
+    col += col * lit * 1.85 + lit * 0.065;
 
-    // City hit thermal flash across the horizon
-    col += float3(1.0, 0.18, 0.12) * u.level.w * 0.35 * smoothstep(260.0, 40.0, abs(w.y - 104.0));
+    // Thermal horizon flash on city destruction
+    col += float3(1.0, 0.20, 0.12) * u.level.w * 0.32 * smoothstep(260.0, 40.0, abs(w.y - 104.0));
 
-    // 6. Command-center side panels outside the 1024x768 playfield, framed with glowing rail
+    // 6. Dark brushed-graphite NORAD side console panels outside 1024x768 arena
     float outside = max(max(-w.x, w.x - arena.x), max(-w.y, w.y - arena.y));
     if (outside > 0.0) {
-        float3 panel = u.cave.rgb * (0.78 + 0.22 * fbm(w * 0.018));
-        float2 g = fract(w / 36.0);
-        panel += u.edge.rgb * 0.036 * (step(g.x, 0.03) + step(g.y, 0.03));
-        col = mix(col * 0.22, panel, smoothstep(0.0, 6.0, outside));
+        float3 panel = float3(0.016, 0.020, 0.028) * (0.85 + 0.15 * fbm(w * 0.02));
+        float2 g = fract(w / 40.0);
+        panel += u.edge.rgb * 0.022 * (step(g.x, 0.025) + step(g.y, 0.025));
+        col = mix(col * 0.18, panel, smoothstep(0.0, 5.0, outside));
     }
-    float rail = exp(-abs(outside) / 1.3) * 0.8 + exp(-abs(outside) / 6.5) * 0.05;
+    float rail = exp(-abs(outside) / 1.1) * 0.55 + exp(-abs(outside) / 5.5) * 0.04;
     col += u.edge.rgb * rail;
 
     return float4(col, 1.0);
@@ -262,50 +288,39 @@ fragment float4 compositeFragment(FSOut in [[stage_in]],
         if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) { return float4(0, 0, 0, 1); }
     }
 
-    float2 suv = uv;
     if (mode == 2) {
-        float2 grid = float2(512.0, 320.0);
-        suv = (floor(uv * grid) + 0.5) / grid;
+        // Pure crisp 8-bit BBC Micro display: zero Bayer dither, zero noise, zero blur
+        float3 col = clamp(scene.sample(s, uv).rgb + u.flash.rgb, 0.0, 1.0) * u.a.w;
+        return float4(col, 1.0);
     }
 
     float3 col;
     if (mode == 0) {
         float2 dir = (uv - 0.5);
-        float ca = 0.0005 * dot(dir, dir) * 4.0;
+        float ca = 0.0004 * dot(dir, dir) * 4.0;
         col.r = scene.sample(s, uv - dir * ca).r;
         col.g = scene.sample(s, uv).g;
         col.b = scene.sample(s, uv + dir * ca).b;
     } else {
-        col = scene.sample(s, suv).rgb;
+        col = scene.sample(s, uv).rgb;
     }
-    float3 bl = bloom.sample(s, suv).rgb;
+    float3 bl = bloom.sample(s, uv).rgb;
     col += bl * u.a.y;
     col += u.flash.rgb;
 
-    if (mode == 2) {
-        col = aces(col * 1.2);
-        int2 pp = int2(floor(uv * float2(512.0, 320.0)));
-        const float bayer[16] = { 0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5 };
-        float th = (bayer[(pp.y & 3) * 4 + (pp.x & 3)] + 0.5) / 16.0;
-        float3 sat = clamp(col + (col - dot(col, float3(0.333))) * 0.6, 0.0, 1.0);
-        col = step(float3(0.5 + (th - 0.5) * 0.45), pow(sat, float3(0.8)));
-        col *= u.a.w;
-        return float4(col, 1.0);
-    }
-
     col = aces(col * 1.05);
     float2 v = uv - 0.5;
-    col *= 1.0 - dot(v, v) * (mode == 1 ? 0.9 : 0.55);
+    col *= 1.0 - dot(v, v) * (mode == 1 ? 0.72 : 0.45);
 
     if (mode == 1) {
-        float line = sin(uv.y * res.y * 3.14159 / 3.0) * 0.5 + 0.5;
-        col *= 0.72 + 0.28 * line;
+        float line = sin(uv.y * res.y * 3.14159 / 2.5) * 0.5 + 0.5;
+        col *= 0.74 + 0.26 * line;
         int m = int(floor(in.position.x)) % 3;
-        float3 mask = m == 0 ? float3(1.0, 0.82, 0.82) : (m == 1 ? float3(0.82, 1.0, 0.82) : float3(0.82, 0.82, 1.0));
+        float3 mask = m == 0 ? float3(1.0, 0.85, 0.85) : (m == 1 ? float3(0.85, 1.0, 0.85) : float3(0.85, 0.85, 1.0));
         col *= mask * 1.12;
     } else {
         float gr = hash21(in.position.xy + fract(t) * 91.0) - 0.5;
-        col += gr * 0.016;
+        col += gr * 0.012;
     }
     col *= u.a.w;
     return float4(col, 1.0);

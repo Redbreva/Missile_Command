@@ -3,9 +3,9 @@ import Foundation
 import MissileCommandCore
 import os
 
-/// Real-time 48 kHz POKEY-inspired chip synthesiser with hall reverb.
+/// Real-time 48 kHz multi-waveform analog/chip synthesiser with hall reverb.
 final class AudioEngine {
-    enum Wave: UInt8 { case square, noise, periodic }
+    enum Wave: UInt8 { case square, noise, periodic, triangle, sine, warmSaw, fmPad }
 
     struct Voice {
         var active = false
@@ -69,7 +69,7 @@ final class AudioEngine {
         engine.attach(source)
         engine.attach(reverb)
         reverb.loadFactoryPreset(.mediumHall)
-        reverb.wetDryMix = 15
+        reverb.wetDryMix = 22
         engine.connect(source, to: reverb, format: fmt)
         engine.connect(reverb, to: engine.mainMixerNode, format: fmt)
         engine.mainMixerNode.outputVolume = 0.9
@@ -99,79 +99,79 @@ final class AudioEngine {
     // MARK: - Game SFX
 
     func siloLaunch(_ slot: SiloSlot, pan: Double) {
-        let f0 = slot == .center ? 960.0 : 540.0
-        let f1 = slot == .center ? 190.0 : 120.0
-        play(Voice(active: true, wave: .noise, dur: 0.22, f0: 4800, f1: 900, vol: 0.14, curve: 1.5, pan: pan, lpCoef: 0.4))
-        play(Voice(active: true, wave: .square, dur: 0.18, f0: f0, f1: f1, vol: 0.11, curve: 1.2, duty: 0.25, pan: pan, lpCoef: 0.45))
+        let f0 = slot == .center ? 520.0 : 340.0
+        let f1 = slot == .center ? 130.0 : 90.0
+        play(Voice(active: true, wave: .noise, dur: 0.22, f0: 2800, f1: 520, vol: 0.14, curve: 1.5, pan: pan, lpCoef: 0.25))
+        play(Voice(active: true, wave: .triangle, dur: 0.18, f0: f0, f1: f1, vol: 0.14, curve: 1.2, pan: pan, lpCoef: 0.30))
     }
 
     func explosion(intensity: Float, pan: Double) {
         let k = Double(min(1.5, max(0.3, intensity)))
-        play(Voice(active: true, wave: .noise, dur: 0.45 + 0.25 * k, f0: 3200, f1: 180, vol: 0.18 * k, curve: 1.5, pan: pan, lpCoef: 0.3))
-        play(Voice(active: true, wave: .periodic, dur: 0.35, f0: 140, f1: 42, vol: 0.10 * k, curve: 1.4, pan: pan, lpCoef: 0.22))
+        play(Voice(active: true, wave: .noise, dur: 0.45 + 0.25 * k, f0: 2200, f1: 120, vol: 0.18 * k, curve: 1.5, pan: pan, lpCoef: 0.22))
+        play(Voice(active: true, wave: .sine, dur: 0.36, f0: 115, f1: 38, vol: 0.14 * k, curve: 1.4, pan: pan, lpCoef: 0.18))
     }
 
     func cityDestroyed(pan: Double) {
-        play(Voice(active: true, wave: .noise, dur: 0.85, f0: 2600, f1: 90, vol: 0.32, curve: 1.4, pan: pan, lpCoef: 0.35))
-        play(Voice(active: true, wave: .square, dur: 0.55, f0: 320, f1: 65, vol: 0.16, curve: 1.1, duty: 0.5, pan: pan, vib: 0.04, vibRate: 14, lpCoef: 0.35))
+        play(Voice(active: true, wave: .noise, dur: 0.85, f0: 1900, f1: 70, vol: 0.32, curve: 1.4, pan: pan, lpCoef: 0.25))
+        play(Voice(active: true, wave: .triangle, dur: 0.58, f0: 210, f1: 48, vol: 0.20, curve: 1.1, pan: pan, vib: 0.04, vibRate: 12, lpCoef: 0.22))
     }
 
     func siloDestroyed(pan: Double) {
-        play(Voice(active: true, wave: .noise, dur: 0.65, f0: 3000, f1: 120, vol: 0.28, curve: 1.4, pan: pan, lpCoef: 0.35))
-        play(Voice(active: true, wave: .square, dur: 0.40, f0: 280, f1: 70, vol: 0.14, curve: 1.2, duty: 0.5, pan: pan, lpCoef: 0.35))
+        play(Voice(active: true, wave: .noise, dur: 0.65, f0: 2200, f1: 90, vol: 0.28, curve: 1.4, pan: pan, lpCoef: 0.25))
+        play(Voice(active: true, wave: .triangle, dur: 0.42, f0: 190, f1: 55, vol: 0.17, curve: 1.2, pan: pan, lpCoef: 0.22))
     }
 
     func waveStart() {
-        for (i, f) in [440.0, 587.3, 880.0].enumerated() {
-            play(Voice(active: true, wave: .square, delay: Double(i) * 0.09, dur: 0.12, f0: f, f1: f,
-                       vol: 0.11, duty: 0.25, lpCoef: 0.5))
+        for (i, f) in [293.66, 392.0, 587.33].enumerated() {
+            play(Voice(active: true, wave: .warmSaw, delay: Double(i) * 0.09, dur: 0.14, f0: f, f1: f,
+                       vol: 0.13, attack: 0.008, lpCoef: 0.22))
         }
     }
 
     func lowAmmo() {
         for i in 0..<2 {
-            play(Voice(active: true, wave: .square, delay: Double(i) * 0.09, dur: 0.06, f0: 1046.5, f1: 880,
-                       vol: 0.10, duty: 0.25, lpCoef: 0.5))
+            play(Voice(active: true, wave: .triangle, delay: Double(i) * 0.09, dur: 0.07, f0: 523.25, f1: 440,
+                       vol: 0.12, lpCoef: 0.28))
         }
     }
 
     func emptySilo() {
-        play(Voice(active: true, wave: .square, dur: 0.08, f0: 160, f1: 110, vol: 0.10, duty: 0.5, lpCoef: 0.3))
+        play(Voice(active: true, wave: .triangle, dur: 0.09, f0: 130, f1: 88, vol: 0.13, lpCoef: 0.22))
     }
 
     func bonusMissileTick(_ index: Int) {
-        let f = 440.0 + Double(min(index, 24)) * 28.0
-        play(Voice(active: true, wave: .square, dur: 0.045, f0: f, f1: f, vol: 0.09, duty: 0.25, lpCoef: 0.5))
+        let f = 261.63 + Double(min(index, 24)) * 16.0
+        play(Voice(active: true, wave: .triangle, dur: 0.045, f0: f, f1: f, vol: 0.10, lpCoef: 0.30))
     }
 
     func bonusCityTick(_ index: Int) {
-        let f = 523.25 * pow(1.12, Double(index))
-        play(Voice(active: true, wave: .square, dur: 0.11, f0: f, f1: f * 1.05, vol: 0.13, duty: 0.25, lpCoef: 0.5))
+        let f = 329.63 * pow(1.10, Double(index))
+        play(Voice(active: true, wave: .warmSaw, dur: 0.12, f0: f, f1: f * 1.04, vol: 0.14, lpCoef: 0.24))
     }
 
     func bonusCityAwarded() {
-        for (i, f) in [523.25, 659.25, 783.99, 1046.5, 1318.5].enumerated() {
-            play(Voice(active: true, wave: .square, delay: Double(i) * 0.075, dur: 0.12, f0: f, f1: f,
-                       vol: 0.14, duty: 0.25, lpCoef: 0.55))
+        for (i, f) in [392.0, 493.88, 587.33, 783.99].enumerated() {
+            play(Voice(active: true, wave: .warmSaw, delay: Double(i) * 0.08, dur: 0.14, f0: f, f1: f,
+                       vol: 0.15, attack: 0.008, lpCoef: 0.22))
         }
     }
 
     func gameOverBlast() {
-        play(Voice(active: true, wave: .noise, dur: 1.6, f0: 2400, f1: 60, vol: 0.42, curve: 1.2, lpCoef: 0.35))
-        play(Voice(active: true, wave: .square, dur: 1.3, f0: 220, f1: 38, vol: 0.20, curve: 0.9, duty: 0.5, vib: 0.05, vibRate: 8, lpCoef: 0.3))
+        play(Voice(active: true, wave: .noise, dur: 1.6, f0: 1800, f1: 50, vol: 0.42, curve: 1.2, lpCoef: 0.24))
+        play(Voice(active: true, wave: .triangle, dur: 1.3, f0: 160, f1: 32, vol: 0.24, curve: 0.9, vib: 0.05, vibRate: 7, lpCoef: 0.20))
     }
 
     func smartBombAlert() {
-        play(Voice(active: true, wave: .square, dur: 0.14, f0: 980, f1: 1480, vol: 0.11, duty: 0.25, lpCoef: 0.5))
+        play(Voice(active: true, wave: .fmPad, dur: 0.15, f0: 520, f1: 740, vol: 0.12, lpCoef: 0.26))
     }
 
     func menuMove() {
-        play(Voice(active: true, wave: .square, dur: 0.04, f0: 1100, f1: 1100, vol: 0.08, duty: 0.25, lpCoef: 0.5))
+        play(Voice(active: true, wave: .sine, dur: 0.04, f0: 540, f1: 540, vol: 0.09, lpCoef: 0.35))
     }
 
     func menuSelect() {
-        play(Voice(active: true, wave: .square, dur: 0.05, f0: 880, f1: 880, vol: 0.10, duty: 0.25, lpCoef: 0.5))
-        play(Voice(active: true, wave: .square, delay: 0.05, dur: 0.09, f0: 1320, f1: 1320, vol: 0.10, duty: 0.25, lpCoef: 0.5))
+        play(Voice(active: true, wave: .triangle, dur: 0.05, f0: 440, f1: 440, vol: 0.11, lpCoef: 0.30))
+        play(Voice(active: true, wave: .triangle, delay: 0.05, dur: 0.09, f0: 660, f1: 660, vol: 0.11, lpCoef: 0.30))
     }
 
     // MARK: - Render Thread
@@ -220,6 +220,23 @@ final class AudioEngine {
                     v.phase += f * dt
                     if v.phase >= 1 { v.phase -= 1 }
                     s = polyBlepSquare(phase: v.phase, inc: f * dt, duty: v.duty)
+                case .triangle:
+                    v.phase += f * dt
+                    if v.phase >= 1 { v.phase -= 1 }
+                    s = 1.0 - 4.0 * abs(v.phase - 0.5)
+                case .sine:
+                    v.phase += f * dt
+                    if v.phase >= 1 { v.phase -= 1 }
+                    s = sin(v.phase * 2 * .pi)
+                case .warmSaw:
+                    v.phase += f * dt
+                    if v.phase >= 1 { v.phase -= 1 }
+                    s = (2.0 * v.phase - 1.0) * 0.65 + sin(v.phase * 2 * .pi) * 0.35
+                case .fmPad:
+                    v.phase += f * dt
+                    if v.phase >= 1 { v.phase -= 1 }
+                    let mod = sin(v.phase * 4 * .pi) * 0.55
+                    s = sin(v.phase * 2 * .pi + mod)
                 case .noise, .periodic:
                     v.phase += f * dt
                     while v.phase >= 1 {
@@ -242,22 +259,22 @@ final class AudioEngine {
 
             flyerLevel += (flyTarget - flyerLevel) * 0.002
             if flyerLevel > 0.001 {
-                flyerLfo += 5.5 * dt
-                let f = 220 + 95 * sin(flyerLfo * 2 * .pi)
+                flyerLfo += 4.5 * dt
+                let f = 150 + 48 * sin(flyerLfo * 2 * .pi)
                 flyerPhase += f * dt
                 let ph = flyerPhase - floor(flyerPhase)
-                let s = polyBlepSquare(phase: ph, inc: f * dt, duty: 0.5) * 0.045 * flyerLevel
+                let s = (1.0 - 4.0 * abs(ph - 0.5)) * 0.055 * flyerLevel
                 outL += s * (1 - max(0, flyerPan))
                 outR += s * (1 + min(0, flyerPan))
             }
 
             sbLevel += (sbTarget - sbLevel) * 0.002
             if sbLevel > 0.001 {
-                sbLfo += 11.0 * dt
-                let f = 680 + 260 * sin(sbLfo * 2 * .pi)
+                sbLfo += 9.5 * dt
+                let f = 360 + 115 * sin(sbLfo * 2 * .pi)
                 sbPhase += f * dt
                 let ph = sbPhase - floor(sbPhase)
-                let s = polyBlepSquare(phase: ph, inc: f * dt, duty: 0.25) * 0.04 * sbLevel
+                let s = sin(ph * 2 * .pi) * 0.045 * sbLevel
                 outL += s * (1 - max(0, smartBombPan))
                 outR += s * (1 + min(0, smartBombPan))
             }
@@ -314,11 +331,13 @@ struct VoiceConfig {
     var wave: AudioEngine.Wave
     var duty: Double
     var volume: Double
+    var attack: Double = 0.012
     var decay: Double
     var sustain: Double
     var release: Double
     var pan: Double
     var vibrato: Double = 0
+    var lpCoef: Double = 0.16
 }
 
 struct MusicVoice {
@@ -327,7 +346,7 @@ struct MusicVoice {
     var phase = 0.0
     var level = 0.0
     var t = 0.0
-    var cfg = VoiceConfig(wave: .square, duty: 0.5, volume: 0, decay: 0.1, sustain: 0.5, release: 0.1, pan: 0)
+    var cfg = VoiceConfig(wave: .triangle, duty: 0.5, volume: 0, decay: 0.1, sustain: 0.5, release: 0.1, pan: 0)
     var lfsr: UInt16 = 0x4000
     var out = 1.0
     var lp = 0.0
@@ -342,18 +361,32 @@ struct MusicVoice {
 
     mutating func sample(dt: Double) -> Double {
         if gate {
-            let target = t < cfg.decay ? 1 - (1 - cfg.sustain) * (t / cfg.decay) : cfg.sustain
-            level += (target - level) * 0.02
+            let env = t < cfg.decay ? 1 - (1 - cfg.sustain) * (t / cfg.decay) : cfg.sustain
+            let target = env * min(1, t / max(0.002, cfg.attack))
+            level += (target - level) * 0.025
         } else {
             level -= level * min(1, dt / max(0.005, cfg.release) * 4)
         }
         t += dt
         if level < 0.0005 { return 0 }
         var f = freq
-        if cfg.vibrato > 0 && t > 0.15 { f *= 1 + cfg.vibrato * sin(t * 2 * .pi * 5.5) }
+        if cfg.vibrato > 0 && t > 0.15 { f *= 1 + cfg.vibrato * sin(t * 2 * .pi * 5.0) }
         phase += f * dt
         var s: Double
-        if cfg.wave == .square {
+        switch cfg.wave {
+        case .triangle:
+            if phase >= 1 { phase -= floor(phase) }
+            s = 1.0 - 4.0 * abs(phase - 0.5)
+        case .sine:
+            if phase >= 1 { phase -= floor(phase) }
+            s = sin(phase * 2 * .pi)
+        case .warmSaw:
+            if phase >= 1 { phase -= floor(phase) }
+            s = (2.0 * phase - 1.0) * 0.65 + sin(phase * 2 * .pi) * 0.35
+        case .fmPad:
+            if phase >= 1 { phase -= floor(phase) }
+            s = sin(phase * 2 * .pi + sin(phase * 4 * .pi) * 0.50)
+        case .square:
             if phase >= 1 { phase -= floor(phase) }
             var v = phase < cfg.duty ? 1.0 : -1.0
             let inc = f * dt
@@ -367,7 +400,7 @@ struct MusicVoice {
             if p2 < 0 { p2 += 1 }
             v -= blep(p2)
             s = v
-        } else {
+        case .noise, .periodic:
             while phase >= 1 {
                 phase -= 1
                 let fb = (lfsr ^ (lfsr >> 1)) & 1
@@ -376,7 +409,7 @@ struct MusicVoice {
             }
             s = out
         }
-        lp += (s - lp) * 0.55
+        lp += (s - lp) * cfg.lpCoef
         return lp * level * cfg.volume
     }
 }
@@ -406,40 +439,40 @@ struct Song {
         return (octave + 1) * 12 + semis
     }
 
-    /// Original Cold-War NORAD synth theme for MISSILE COMMAND.
+    /// Warm lower-register analog synth theme for MISSILE COMMAND (D3-F4 lead over D1-D2 bass).
     static let title: Song = {
         let lead = """
-        D5 - A4 - Bb4 - C5 - | D5 - - - A4 - F4 - | G4 - A4 - Bb4 - D5 - | C#5 - - - A4 - . . |
-        D5 - E5 - F5 - D5 - | C5 - D5 - E5 - C5 - | Bb4 - C5 - D5 - Bb4 - | A4 - - - . . . . |
-        F5 - E5 D5 C5 - A4 - | Bb4 - C5 D5 A4 - F4 - | G4 - A4 Bb4 A4 - G4 - | D5 - - - . . . .
+        D4 - A3 - Bb3 - C4 - | D4 - - - A3 - F3 - | G3 - A3 - Bb3 - D4 - | C#4 - - - A3 - . . |
+        D4 - E4 - F4 - D4 - | C4 - D4 - E4 - C4 - | Bb3 - C4 - D4 - Bb3 - | A3 - - - . . . . |
+        F4 - E4 D4 C4 - A3 - | Bb3 - C4 D4 A3 - F3 - | G3 - A3 Bb3 A3 - G3 - | D4 - - - . . . .
         """
         let bass = """
-        D2 . D3 . A2 . D3 . | D2 . D3 . F2 . A2 . | G2 . D3 . G2 . Bb2 . | A2 . E3 . A2 . . . |
-        D2 . A2 . D3 . A2 . | C2 . G2 . C3 . G2 . | Bb1 . F2 . Bb2 . F2 . | A1 . E2 . A2 . . . |
-        F2 . C3 . A2 . F2 . | Bb1 . F2 . F2 . C3 . | G2 . D3 . A2 . E2 . | D2 . A2 . D2 . . .
+        D1 . D2 . A1 . D2 . | D1 . D2 . F1 . A1 . | G1 . D2 . G1 . Bb1 . | A1 . E2 . A1 . . . |
+        D1 . A1 . D2 . A1 . | C1 . G1 . C2 . G1 . | Bb1 . F2 . Bb1 . F2 . | A1 . E2 . A1 . . . |
+        F1 . C2 . A1 . F1 . | Bb1 . F2 . F1 . C2 . | G1 . D2 . A1 . E1 . | D1 . A1 . D1 . . .
         """
         let arp = String(repeating: "D3 F3 A3 F3 D3 F3 A3 F3 | ", count: 6)
         let drums = String(repeating: "x . . x . . x . | ", count: 12)
         return Song(
-            stepDuration: 60.0 / 132.0 / 2.0,
-            tracks: [parse(lead), parse(bass), parse(arp), parse(drums).map { $0 == 100 ? 96 : $0 }],
+            stepDuration: 60.0 / 128.0 / 2.0,
+            tracks: [parse(lead), parse(bass), parse(arp), parse(drums).map { $0 == 100 ? 60 : $0 }],
             voices: [
-                VoiceConfig(wave: .square, duty: 0.25, volume: 0.13, decay: 0.24, sustain: 0.55, release: 0.08, pan: -0.1, vibrato: 0.006),
-                VoiceConfig(wave: .square, duty: 0.5, volume: 0.12, decay: 0.10, sustain: 0.4, release: 0.04, pan: 0.1),
-                VoiceConfig(wave: .square, duty: 0.125, volume: 0.045, decay: 0.05, sustain: 0.3, release: 0.03, pan: 0.25),
-                VoiceConfig(wave: .noise, duty: 0.5, volume: 0.07, decay: 0.04, sustain: 0.0, release: 0.02, pan: 0)
+                VoiceConfig(wave: .warmSaw, duty: 0.5, volume: 0.16, attack: 0.018, decay: 0.28, sustain: 0.58, release: 0.12, pan: -0.1, vibrato: 0.004, lpCoef: 0.14),
+                VoiceConfig(wave: .triangle, duty: 0.5, volume: 0.20, attack: 0.008, decay: 0.14, sustain: 0.45, release: 0.06, pan: 0.1, lpCoef: 0.12),
+                VoiceConfig(wave: .fmPad, duty: 0.5, volume: 0.07, attack: 0.024, decay: 0.09, sustain: 0.28, release: 0.05, pan: 0.22, lpCoef: 0.10),
+                VoiceConfig(wave: .noise, duty: 0.5, volume: 0.045, attack: 0.002, decay: 0.035, sustain: 0.0, release: 0.02, pan: 0, lpCoef: 0.08)
             ])
     }()
 
     static let gameOver: Song = {
-        let lead = "A4 - - F4 - - G4 - - E4 - - D4 - - - . . . ."
+        let lead = "A3 - - F3 - - G3 - - E3 - - D3 - - - . . . ."
         let bass = "D2 - - - - - A1 - - - - - D2 - - - . . . ."
         return Song(
-            stepDuration: 60.0 / 108.0 / 2.0,
+            stepDuration: 60.0 / 104.0 / 2.0,
             tracks: [parse(lead), parse(bass)],
             voices: [
-                VoiceConfig(wave: .square, duty: 0.5, volume: 0.14, decay: 0.30, sustain: 0.5, release: 0.20, pan: 0),
-                VoiceConfig(wave: .square, duty: 0.25, volume: 0.12, decay: 0.22, sustain: 0.45, release: 0.20, pan: 0)
+                VoiceConfig(wave: .warmSaw, duty: 0.5, volume: 0.16, attack: 0.015, decay: 0.32, sustain: 0.5, release: 0.22, pan: 0, lpCoef: 0.14),
+                VoiceConfig(wave: .triangle, duty: 0.5, volume: 0.18, attack: 0.01, decay: 0.25, sustain: 0.45, release: 0.20, pan: 0, lpCoef: 0.12)
             ])
     }()
 }
