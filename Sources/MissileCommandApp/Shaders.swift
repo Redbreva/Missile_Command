@@ -55,10 +55,10 @@ struct TerrainU {
     float4 rockA;      // ground primary tint
     float4 rockB;      // ground highlight / ridge rim tint
     float4 rockC;      // city / accent glow
-    float4 edge;       // arena rail accent
+    float4 edge;       // accent (unused by the backdrop)
     float4 skyTop;     // zenith sky
     float4 skyBottom;  // horizon twilight mist
-    float4 cave;       // side panel colour
+    float4 cave;       // unused
     float4 planet;     // cloud / aurora accent
     float4 lightPos[6];
     float4 lightCol[6];
@@ -85,15 +85,14 @@ fragment float4 terrainFragment(FSOut in [[stage_in]],
     float2 arena = u.level.xy;
     float2 normP = w / arena;
 
+    // Outside the play field the picture is plain black, in both pictures.
+    float outside = max(max(-w.x, w.x - arena.x), max(-w.y, w.y - arena.y));
+    if (outside > 0.0) {
+        return float4(0.0, 0.0, 0.0, 1.0);
+    }
+
     if (retro) {
-        // Authentic 1980 BBC Micro / Atari arcade mode: jet-black sky, stepped pixel ridge terrain, crisp border frame
-        float outside = max(max(-w.x, w.x - arena.x), max(-w.y, w.y - arena.y));
-        if (outside > 2.4) {
-            return float4(0.0, 0.0, 0.0, 1.0);
-        }
-        if (outside >= 0.0 && outside <= 2.4) {
-            return float4(u.edge.rgb, 1.0);
-        }
+        // BBC Micro picture: jet-black sky, stepped pixel ridge terrain
         float qx = floor(w.x / 4.0) * 4.0 + 2.0;
         float qy = floor(w.y / 4.0) * 4.0 + 2.0;
         float gh = floor(groundProfileY(qx) / 4.0) * 4.0;
@@ -164,17 +163,6 @@ fragment float4 terrainFragment(FSOut in [[stage_in]],
 
     // Thermal horizon flash on city destruction
     col += float3(1.0, 0.20, 0.12) * u.level.w * 0.32 * smoothstep(260.0, 40.0, abs(w.y - 104.0));
-
-    // 6. Dark brushed-graphite NORAD side console panels outside 1024x768 arena
-    float outside = max(max(-w.x, w.x - arena.x), max(-w.y, w.y - arena.y));
-    if (outside > 0.0) {
-        float3 panel = float3(0.016, 0.020, 0.028) * (0.85 + 0.15 * fbm(w * 0.02));
-        float2 g = fract(w / 40.0);
-        panel += u.edge.rgb * 0.022 * (step(g.x, 0.025) + step(g.y, 0.025));
-        col = mix(col * 0.18, panel, smoothstep(0.0, 5.0, outside));
-    }
-    float rail = exp(-abs(outside) / 1.1) * 0.55 + exp(-abs(outside) / 5.5) * 0.04;
-    col += u.edge.rgb * rail;
 
     return float4(col, 1.0);
 }
@@ -278,15 +266,7 @@ fragment float4 compositeFragment(FSOut in [[stage_in]],
                                   constant CompU& u [[buffer(0)]]) {
     int mode = int(u.a.x + 0.5);
     float2 uv = in.uv;
-    float2 res = u.res.xy;
     float t = u.a.z;
-
-    if (mode == 1) {
-        float2 cc = uv * 2.0 - 1.0;
-        cc *= 1.0 + dot(cc, cc) * float2(0.035, 0.05);
-        uv = cc * 0.5 + 0.5;
-        if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) { return float4(0, 0, 0, 1); }
-    }
 
     if (mode == 2) {
         // Pure crisp 8-bit BBC Micro display: zero Bayer dither, zero noise, zero blur
@@ -294,34 +274,22 @@ fragment float4 compositeFragment(FSOut in [[stage_in]],
         return float4(col, 1.0);
     }
 
+    // Hi-Res: a touch of chromatic aberration, bloom, tone mapping, vignette and grain.
     float3 col;
-    if (mode == 0) {
-        float2 dir = (uv - 0.5);
-        float ca = 0.0004 * dot(dir, dir) * 4.0;
-        col.r = scene.sample(s, uv - dir * ca).r;
-        col.g = scene.sample(s, uv).g;
-        col.b = scene.sample(s, uv + dir * ca).b;
-    } else {
-        col = scene.sample(s, uv).rgb;
-    }
+    float2 dir = (uv - 0.5);
+    float ca = 0.0004 * dot(dir, dir) * 4.0;
+    col.r = scene.sample(s, uv - dir * ca).r;
+    col.g = scene.sample(s, uv).g;
+    col.b = scene.sample(s, uv + dir * ca).b;
     float3 bl = bloom.sample(s, uv).rgb;
     col += bl * u.a.y;
     col += u.flash.rgb;
 
     col = aces(col * 1.05);
     float2 v = uv - 0.5;
-    col *= 1.0 - dot(v, v) * (mode == 1 ? 0.72 : 0.45);
-
-    if (mode == 1) {
-        float line = sin(uv.y * res.y * 3.14159 / 2.5) * 0.5 + 0.5;
-        col *= 0.74 + 0.26 * line;
-        int m = int(floor(in.position.x)) % 3;
-        float3 mask = m == 0 ? float3(1.0, 0.85, 0.85) : (m == 1 ? float3(0.85, 1.0, 0.85) : float3(0.85, 0.85, 1.0));
-        col *= mask * 1.12;
-    } else {
-        float gr = hash21(in.position.xy + fract(t) * 91.0) - 0.5;
-        col += gr * 0.012;
-    }
+    col *= 1.0 - dot(v, v) * 0.45;
+    float gr = hash21(in.position.xy + fract(t) * 91.0) - 0.5;
+    col += gr * 0.012;
     col *= u.a.w;
     return float4(col, 1.0);
 }

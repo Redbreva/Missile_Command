@@ -1,32 +1,47 @@
-# Missile Command (macOS Native Edition) — v1.2
+# Missile Command (macOS Native Edition) — v1.3
 
 A standalone, native macOS recreation of the 1980 Atari arcade classic **Missile Command**, built in Swift with **AppKit**, **Metal**, **AVAudioEngine**, **GameController**, and **CoreHaptics** — with zero external dependencies.
 
-Version **1.2** adds an authentic 8-bit **BBC Micro** mode with an **Arcade CRT** mode built on it, redraws **Modern HD** in a realistic military/aerospace style, fixes the side panels overlapping the game area on window resize, and replaces the square-wave music with warmer, octave-lower synth voices, while preserving the exact `MissileCommandCore` simulation.
+The game is played in a fixed 4:3 picture over a strip of twelve red BBC Micro function keys, in realistic **Hi-Res** or as an 8-bit **BBC Micro** picture. Version **1.3** puts it in this BBC frame, with a new title page, a period BBC Micro title and a choice of keys, mouse or joystick on **F8**, while preserving the exact `MissileCommandCore` simulation.
 
 ## Gallery
 
-| Title Screen | Wave 1 — Classic Atari |
+| Title page | Wave 1 — Classic Atari (Hi-Res) |
 |---|---|
-| ![Title Screen](docs/00_title.png) | ![Wave 1](docs/02_wave1_classic.png) |
-
-| Wave 3 — Emerald Command | Wave 6 — Crimson Horizon |
-|---|---|
-| ![Wave 3](docs/03_wave3_emerald.png) | ![Wave 6](docs/04_wave6_crimson.png) |
-
-| Bonus Tally | Arcade CRT Mode | BBC Micro Mode |
-|---|---|---|
-| ![Bonus Tally](docs/05_bonus_tally.png) | ![Arcade CRT](docs/10_crt.png) | ![BBC Micro](docs/11_micro.png) |
+| ![Title page](docs/00_title.png) | ![Wave 1 — Classic Atari](docs/02_wave1_classic.png) |
+| **BBC Micro title page** | **Wave 6 on the BBC Micro** |
+| ![BBC Micro title page](docs/10_title_micro.png) | ![Wave 6 on the BBC Micro](docs/11_micro.png) |
+| **Wave 3 — Emerald Command** | **Wave 6 — Crimson Horizon** |
+| ![Wave 3 — Emerald Command](docs/03_wave3_emerald.png) | ![Wave 6 — Crimson Horizon](docs/04_wave6_crimson.png) |
+| **Bonus tally** | **Scoring (F7)** |
+| ![Bonus tally](docs/05_bonus_tally.png) | ![Scoring (F7)](docs/09_scoring.png) |
+| **Controls (F6)** | |
+| ![Controls (F6)](docs/08_controls.png) | |
 
 ## Downloads
 
 | Release | What | Files |
 |---|---|---|
-| **v1.2** | Current version (this code) | `Missile-Command-v1.2-macOS-arm64.dmg`, `Missile-Command-v1.2-macOS-arm64.zip` |
+| **v1.3** | Current version (this code): the BBC frame and function-key strip | `Missile-Command-v1.3-macOS-arm64.dmg`, `Missile-Command-v1.3-macOS-arm64.zip` |
+| **v1.2** | BBC Micro & Arcade CRT modes, realistic Modern HD art | `Missile-Command-v1.2-macOS-arm64.dmg`, `Missile-Command-v1.2-macOS-arm64.zip` |
 | **v1.1** | HDR renderer release | `Missile-Command-v1.1-macOS.zip` |
 | **v1.0** | First release | `Missile-Command-v1.0-macOS-arm64.dmg`, `Missile-Command-v1.0-macOS-arm64.zip` |
 
-Both are on the [Releases](../../releases) page. The app is ad hoc signed, not notarised: the first time, right-click **Missile Command.app** and choose **Open** (or allow it in **System Settings › Privacy & Security**).
+All are on the [Releases](../../releases) page. Download the `.dmg` (or the `.zip`), open it and drag **Missile Command.app** to **Applications**; it needs a Mac with Apple silicon and macOS 14 or later. The app is ad hoc signed, not notarised: the first time, right-click **Missile Command.app** and choose **Open** (or allow it in **System Settings › Privacy & Security**).
+
+## What's New in v1.3
+
+- **The BBC frame**: a fixed 4:3 picture (1024 × 768) over a strip of twelve red BBC function keys. The window is 1024 × 832 and keeps its shape when resized, with black bars round it. The side panels, the grid and the in-game menus have gone.
+- **Score line**: SCORE, HIGH and WAVE along the top of the picture; the score multiplier, the wave's palette name and the next bonus city along the bottom.
+- **Function keys**: **F1** Play / Resume, **F2** Pause, **F3** Sound, **F4** Music, **F5** High scores, **F6** Controls, **F7** Scoring, **F8** Control, **F9** Mouse fire mode, **F10** Full screen, **F11** Title, **F12** Hi-Res on/off. Keys that can't be used are dimmed; a key that is on is blue. Click them on the strip or press them on the keyboard.
+- **F8 chooses the control: KEYS, MOUSE or JOYSTICK**. Keyboard only to start with; the choice is remembered. Change it on the title page or when paused. The mouse and a controller only play when chosen.
+- **F9 MOUSE: NEAREST / SILOS** sets how the mouse buttons fire (when F8 is on MOUSE), and is now remembered between runs.
+- **The pointer always stays visible**, and a click never starts a game: Space, Return or F1 do.
+- **A new title page** (logo, PRESS SPACE OR F1 TO PLAY, the top three scores), **High scores**, **Controls** and **Scoring** pages on F5, F6 and F7, and a plain **PAUSED** screen.
+- **A period BBC Micro title**: in the BBC Micro picture the title page has a blocky MISSILE COMMAND built from 8 × 8 character cells in MODE 2 colours, with its text in the BBC font.
+- **Two pictures, not three**: the Arcade CRT mode has gone; F12 switches between Hi-Res and the BBC Micro picture.
+- **Fixed**: page backgrounds are solid (rectangles no longer fade at their edges), and the streaks behind the title logo have gone.
+- **Smaller screenshots** (1024 px wide) in this README and the user guide.
 
 ## Key Features
 
@@ -35,19 +50,21 @@ Both are on the [Releases](../../releases) page. The app is ad hoc signed, not n
   - Six cities to defend, splitting MIRV ICBMs, Strategic Bombers & Killer Satellites (Wave 2+), and explosion-evading **Smart Bombs** (Wave 6+).
   - Authentic score multipliers (`1×` up to `6×`), end-of-wave **Bonus Points** tally, **Bonus City** every 10,000 points (banked if all 6 cities survive and restored after the wave), fast-forward doom when all cities are lost, `THE END` climax, and persistent Top-8 3-initial High Scores (`~/Library/Application Support/MissileCommand/highscores.json`).
   - All 8 classic wave colour palettes cycling across waves.
-- **Three Display Modes** (`G` or **View** menu):
-  - **BBC Micro**: Authentic integer-grid 1980 8-bit pixel sprites (`RetroArt.swift`), an `8×8` bitmap pixel font, nearest-neighbour sampling, a jet-black sky, stepped pixel ridge terrain and crisp colour-cycling blast spheres (no dithering).
-  - **Arcade CRT**: Built directly on the 8-bit BBC Micro version, with CRT barrel curvature, scanlines, an aperture-grille phosphor mask and gentle phosphor bloom.
-  - **Modern HD**: Grounded, realistic military/aerospace art with no cartoon outlines — night-time skylines with lit windows and aviation beacons, hardened concrete NORAD silos, Sprint/Patriot-style interceptors, stealth flying-wing bombers, solar-array satellites, gunmetal MaRV warheads, billowing thermobaric fireballs, and basalt/shale terrain under a twilight sky, with a linear-HDR Metal pipeline, bloom, ACES tone mapping and up to 6 dynamic point lights.
-- **Responsive Layout**: Adaptive playfield and side-panel scaling, width-clamped panel text and arena scissor clipping, so the side panels never overlap the game area on window resize.
+- **The BBC Frame**: a fixed 4:3 picture over a strip of twelve red BBC function keys, letterboxed when the window is resized or full screen, with the score line along the top and the multiplier, wave name and next bonus city along the bottom.
+- **Two Pictures** (`F12`):
+  - **Hi-Res**: Grounded, realistic military/aerospace art with no cartoon outlines — night-time skylines with lit windows and aviation beacons, hardened concrete NORAD silos, Sprint/Patriot-style interceptors, stealth flying-wing bombers, solar-array satellites, gunmetal MaRV warheads, billowing thermobaric fireballs, and basalt/shale terrain under a twilight sky, with a linear-HDR Metal pipeline, bloom, ACES tone mapping and up to 6 dynamic point lights.
+  - **BBC Micro**: Authentic integer-grid 1980 8-bit pixel sprites (`RetroArt.swift`), an `8×8` bitmap pixel font, nearest-neighbour sampling, a jet-black sky, stepped pixel ridge terrain and crisp colour-cycling blast spheres (no dithering), with a period block-letter title page in MODE 2 colours (`BBCTitle.swift`).
+- **Title Page & Pages**: logo, PRESS SPACE OR F1 TO PLAY and the top three scores, with **High scores** (F5), **Controls** (F6) and **Scoring** (F7) pages.
 - **Warmer Audio**: 48 kHz multi-waveform synth (`triangle`, `sine`, `warmSaw`, `fmPad`, filtered `noise`) + hall reverb, with octave-lower, non-square title and game-over music and softer SFX.
-- **New App Icon** in the realistic Modern HD style.
+- **App Icon** in the realistic Hi-Res style.
 
 ## Controls
 
-- **Mouse / Trackpad**: Move cursor for 1:1 aiming; Left-click fires Nearest battery (or Left **Alpha** in 3-Button mode); Right-click fires fast **Delta** battery (or Right **Omega** in 3-Button mode); Middle-click fires **Delta**. Switch anytime in **Game → Toggle Mouse Fire Mode** or on the menu.
-- **Keyboard**: Arrow keys aim (`Shift` for fine aim), `A`/`Z`/`1` Left (**Alpha**), `S`/`X`/`2` Center Fast (**Delta**), `D`/`C`/`3` Right (**Omega**), `Space`/`Return` Smart Nearest / Start, `P`/`Esc` Pause, `G` Cycle Display Mode, `M` Mute, `F` Toggle Fullscreen.
-- **PS5 DualSense / DualShock 4 & Xbox Wireless**:
+The game starts with the keyboard only. **F8** (on the title page or when paused) chooses **KEYS**, **MOUSE** or **JOYSTICK**; the choice is remembered between runs, and the mouse and the controller only play when chosen. The keyboard always works.
+
+- **Keyboard**: Arrow keys aim (`Shift` for fine aim), `A`/`Z`/`1` Left (**Alpha**), `S`/`X`/`2` Center Fast (**Delta**), `D`/`C`/`3` Right (**Omega**), `Space`/`Return` Smart Nearest / Start, `F2`/`P`/`Esc` Pause.
+- **Mouse / Trackpad** (F8 MOUSE): Move the pointer for 1:1 aiming; Left-click fires Nearest battery (or Left **Alpha** in SILOS mode); Right-click fires fast **Delta** battery (or Right **Omega** in SILOS mode); Middle-click fires **Delta**. **F9** switches between NEAREST and SILOS on the title page or when paused.
+- **PS5 DualSense / DualShock 4 & Xbox Wireless** (F8 JOYSTICK):
   - **Left or Right Stick / D-Pad**: Smooth analog aiming or fine digital aim.
   - **L1 / L2 / Square (PS) / LB / LT / X (Xbox)**: Fire Left (**Alpha**).
   - **Triangle (PS) / Y (Xbox)**: Fire Center Fast (**Delta**).
@@ -55,6 +72,21 @@ Both are on the [Releases](../../releases) page. The app is ad hoc signed, not n
   - **Cross (PS) / A (Xbox)**: Smart Nearest / Confirm.
   - **Options (PS) / Menu (Xbox)**: Pause / Resume.
   - Includes CoreHaptics rumble and palette/damage-reactive DualSense light bar illumination.
+
+Space, Return or F1 start a game; a click never does.
+
+The function keys (press them, or click them on the strip):
+
+| Key | What | Key | What |
+|---|---|---|---|
+| `F1` | Play (Resume when paused) | `F7` | Scoring page (title page) |
+| `F2` | Pause | `F8` | Control: KEYS / MOUSE / JOYSTICK (title page or paused) |
+| `F3` | Sound on/off (also `M`) | `F9` | Mouse fire: NEAREST / SILOS (F8 on MOUSE) |
+| `F4` | Music on/off | `F10` | Full screen (also `F` or `⌃⌘F`) |
+| `F5` | High scores page (title page) | `F11` | Back to the title page |
+| `F6` | Controls page (title page) | `F12` | Hi-Res on/off (off is the BBC Micro picture; also `G`) |
+
+Keys that can't be used are dimmed; a key that is on is blue.
 
 ## User Guide
 
@@ -80,7 +112,7 @@ open ~/Developer/Builds/Missile_Command/"Missile Command.app"
 Make release packages (DMG, zip, checksums in `~/Developer/Builds/Missile_Command/dist/`):
 
 ```zsh
-./package_release.sh 1.2
+./package_release.sh 1.3
 ```
 
 ### Regenerate Icon & Screenshots (Headless)
@@ -95,7 +127,7 @@ Make release packages (DMG, zip, checksums in `~/Developer/Builds/Missile_Comman
 | Path | What |
 |---|---|
 | `Sources/MissileCommandCore/` | The game: engine (`GameEngine.swift`), entities, waves (`WaveConfig.swift`), the wave colours (`ArcadePalettes.swift`), high scores |
-| `Sources/MissileCommandApp/` | The Mac app: Metal renderer and shaders (`Renderer.swift`, `Shaders.swift`), HD art (`Art.swift`), 8-bit art and pixel font (`RetroArt.swift`), sprite atlas (`Atlas.swift`), screens and effects, audio, input, app icon and `--snapshot` |
+| `Sources/MissileCommandApp/` | The Mac app: Metal renderer and shaders (`Renderer.swift`, `Shaders.swift`), the 4:3 picture and function-key strip (`BBCFrame.swift`), the BBC Micro block title (`BBCTitle.swift`), HD art (`Art.swift`), 8-bit art and pixel font (`RetroArt.swift`), sprite atlas (`Atlas.swift`), title page, pages and effects (`GameScene.swift`), audio, input, app icon and `--snapshot` |
 | `Tests/MissileCommandCoreTests/` | The tests |
 | `assets/` | The app icon |
 | `docs/` | The gallery pictures, and `guide/` (the user guide's source) |

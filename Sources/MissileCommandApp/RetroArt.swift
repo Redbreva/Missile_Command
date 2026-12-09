@@ -269,59 +269,6 @@ enum RetroArt {
             ]
             drawGrid(ctx, rows: rows, px: 4, palette: ["W": W])
         }
-
-        // Blocky 8-bit retro MISSILE COMMAND marquee logo (640x120)
-        add("retro_logo", 640, 120, nil) { ctx in
-            ctx.saveGState()
-            ctx.setAllowsAntialiasing(false)
-            ctx.setShouldAntialias(false)
-            ctx.interpolationQuality = .none
-            let px = 6
-            let shadow = Art.rgb(0.10, 0.14, 0.35)
-            let stripes = [
-                Art.rgb(1.0, 0.96, 0.25),
-                Art.rgb(1.0, 0.85, 0.18),
-                Art.rgb(1.0, 0.56, 0.12),
-                Art.rgb(1.0, 0.28, 0.16),
-                Art.rgb(1.0, 0.20, 0.24),
-                Art.rgb(0.24, 0.92, 1.0),
-                Art.rgb(0.24, 0.92, 1.0),
-                Art.rgb(0.96, 0.98, 1.0)
-            ]
-            func drawWord(_ word: String, centerY: Int) {
-                let step = 9 * px
-                let totalW = word.count * step - px
-                var penX = (640 - totalW) / 2
-                for ch in word {
-                    let bmp = glyph8x8(ch)
-                    for row in 0..<8 {
-                        let bits = bmp[row]
-                        let y = centerY + (7 - row) * px
-                        for col in 0..<8 {
-                            if (bits & (0x80 >> col)) != 0 {
-                                let x = penX + col * px
-                                ctx.setFillColor(shadow)
-                                ctx.fill(CGRect(x: x + px, y: y - px, width: px, height: px))
-                            }
-                        }
-                    }
-                    for row in 0..<8 {
-                        let bits = bmp[row]
-                        let y = centerY + (7 - row) * px
-                        ctx.setFillColor(stripes[row])
-                        for col in 0..<8 {
-                            if (bits & (0x80 >> col)) != 0 {
-                                ctx.fill(CGRect(x: penX + col * px, y: y, width: px, height: px))
-                            }
-                        }
-                    }
-                    penX += step
-                }
-            }
-            drawWord("MISSILE", centerY: 66)
-            drawWord("COMMAND", centerY: 12)
-            ctx.restoreGState()
-        }
     }
 
     // MARK: - 8x8 Crisp Arcade / BBC Bitmap Font

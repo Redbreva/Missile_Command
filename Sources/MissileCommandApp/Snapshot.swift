@@ -17,13 +17,18 @@ enum Snapshot {
         audio.masterMuted = true
         let input = InputManager()
         let scene = GameScene(renderer: renderer, audio: audio, input: input)
-        let points = CGSize(width: 1440, height: 900)
-        let px = (w: 1920, h: 1200)
-        scene.debugSetView(points, pixelHeight: CGFloat(px.h))
+        // The BBC frame at 2x: a 2048 x 1536 picture over the 128-pixel strip.
+        let points = FrameLayout.logical
+        let px = (w: 2048, h: 1664)
+        let layout = FrameLayout.fit(points)
+        scene.debugSetView(layout.picture.size, pixelHeight: layout.picture.height * 2)
+        scene.stripRect = layout.strip
+        scene.hostViewSize = points
         let frame = FrameData()
 
         func shoot(_ name: String) {
             scene.buildFrame(frame)
+            frame.picturePx = layout.picturePixels(viewSize: points, targetWidth: px.w, targetHeight: px.h)
             let d = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: renderer.outputFormat, width: px.w, height: px.h, mipmapped: false)
             d.usage = [.renderTarget, .shaderRead]
             d.storageMode = .shared
@@ -45,14 +50,22 @@ enum Snapshot {
             print("wrote \(url.path)")
         }
 
-        // Title + High Scores + BBC Title
+        // The title page (Hi-Res and BBC Micro) and its F5-F7 pages
         scene.debugAdvanceTitle(2.2)
         shoot("00_title")
         scene.displayMode = .micro
         shoot("00_title_bbc")
         scene.displayMode = .modern
-        scene.debugAdvanceTitle(8.0)
-        shoot("01_title_scores")
+        scene.pressKey(5)
+        shoot("07_high_scores")
+        scene.pressKey(6)
+        shoot("08_controls")
+        scene.pressKey(7)
+        shoot("09_scoring")
+        scene.displayMode = .micro
+        shoot("09_scoring_micro")
+        scene.pressKey(7)
+        scene.displayMode = .modern
 
         let e = scene.engine
 
@@ -111,49 +124,26 @@ enum Snapshot {
         }
         shoot("05_bonus_tally")
 
-        // Return to active Wave 6 view for CRT / Micro / Pause snapshots
+        // Back to an active wave 6 for the BBC Micro, pause and initials snapshots
         scene.startGame()
         scene.debugPump(seconds: 2.0)
         e.setTestWave(6)
         e.spawnTestEnemyICBM(origin: Vec2(240, 66), target: Vec2(304, 664), speed: 75)
         e.spawnTestSmartBomb(origin: Vec2(640, 150), target: Vec2(616, 664), speed: 90)
         e.spawnTestExplosion(pos: Vec2(470, 260), maxRadius: 56)
+        e.setCrosshair(logicalPos: Vec2(560, 240))
+        e.fire(silo: .left)
         scene.debugPump(seconds: 0.3)
 
-        scene.displayMode = .crt
-        shoot("10_crt")
         scene.displayMode = .micro
         shoot("11_micro")
         scene.displayMode = .modern
-
-        // Narrow resized window check (960x720 min-width layout must never overlap arena)
-        let narrow = CGSize(width: 960, height: 720)
-        let npx = (w: 1920, h: 1440)
-        scene.debugSetView(narrow, pixelHeight: CGFloat(npx.h))
-        scene.buildFrame(frame)
-        let nd = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: renderer.outputFormat, width: npx.w, height: npx.h, mipmapped: false)
-        nd.usage = [.renderTarget, .shaderRead]
-        nd.storageMode = .shared
-        if let tex = device.makeTexture(descriptor: nd), let cb = renderer.queue.makeCommandBuffer() {
-            renderer.render(frame, to: tex, commandBuffer: cb)
-            cb.commit()
-            cb.waitUntilCompleted()
-            var bytes = [UInt8](repeating: 0, count: npx.w * npx.h * 4)
-            tex.getBytes(&bytes, bytesPerRow: npx.w * 4, from: MTLRegionMake2D(0, 0, npx.w, npx.h), mipmapLevel: 0)
-            let cs = CGColorSpace(name: CGColorSpace.sRGB)!
-            let info = CGBitmapInfo.byteOrder32Little.rawValue | CGImageAlphaInfo.noneSkipFirst.rawValue
-            if let ctx = CGContext(data: &bytes, width: npx.w, height: npx.h, bitsPerComponent: 8, bytesPerRow: npx.w * 4, space: cs,
-                                   bitmapInfo: info), let img = ctx.makeImage() {
-                let url = dir.appendingPathComponent("13_narrow_resize.png")
-                if let dest = CGImageDestinationCreateWithURL(url as CFURL, UTType.png.identifier as CFString, 1, nil) {
-                    CGImageDestinationAddImage(dest, img, nil)
-                    CGImageDestinationFinalize(dest)
-                }
-                print("wrote \(url.path)")
-            }
-        }
-        scene.debugSetView(points, pixelHeight: CGFloat(px.h))
         scene.debugPause()
         shoot("12_pause")
+
+        // F11 with a score that makes the table: on to the initials
+        e.addPointsForTesting(30_000)
+        scene.debugAbandon()
+        shoot("13_initials")
     }
 }

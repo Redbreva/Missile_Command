@@ -116,6 +116,19 @@ public final class GameEngine {
         phase = .title
     }
 
+    /// Ends the game early (F11): on to the initials if the score makes the table, otherwise back to the title.
+    public func abandonGame() {
+        if case .title = phase { return }
+        if case .highScoreEntry = phase { return }
+        isPaused = false
+        clearActiveEntities()
+        if highScoreStore.qualifies(score: score) {
+            phase = .highScoreEntry(HighScoreEntryState(score: score, wave: wave))
+        } else {
+            returnToTitle()
+        }
+    }
+
     public func togglePause() {
         switch phase {
         case .playing, .waveIntro, .fastForwardDoom, .waveClearDelay, .bonusTally:

@@ -119,22 +119,20 @@ public enum SiloSlot: Int, CaseIterable, Codable, Sendable {
     }
 }
 
+/// The two pictures (the Arcade CRT, raw value 1, has gone).
 public enum DisplayMode: Int, CaseIterable, Codable, Sendable {
     case phosphorHD = 0
-    case arcadeCRT = 1
     case pureCrisp = 2
 
     public var title: String {
         switch self {
-        case .phosphorHD: return "Phosphor HD"
-        case .arcadeCRT: return "Arcade CRT"
-        case .pureCrisp: return "Pure Crisp"
+        case .phosphorHD: return "Hi-Res"
+        case .pureCrisp: return "BBC Micro"
         }
     }
 
     public func next() -> DisplayMode {
-        let all = DisplayMode.allCases
-        return all[(rawValue + 1) % all.count]
+        self == .phosphorHD ? .pureCrisp : .phosphorHD
     }
 }
 
