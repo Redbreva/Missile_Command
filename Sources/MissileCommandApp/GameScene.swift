@@ -1,4 +1,6 @@
 import AppKit
+import BBCController
+import BBCFrame
 import simd
 import MissileCommandCore
 
@@ -54,9 +56,8 @@ final class GameScene {
     /// Set when F11 sends a game to the initials, so it goes straight on to the title page after them.
     private var abandoned = false
     /// F8: keyboard only (the default), or the mouse or a joystick as well; kept between runs.
-    private var controlMode = ControlMode(rawValue: UserDefaults.standard.string(forKey: "controlMode") ?? "") ?? .keys
-    /// The control modes this game offers.
-    private let controlModes: [ControlMode] = [.keys, .mouse, .joystick]
+    let controllerSession: BBCControllerSession
+    private var controlMode: ControlMode { controllerSession.mode }
     private var musicOn = true
     private let musicVolumeOn: Double
     private var page: Page = .none
@@ -70,6 +71,8 @@ final class GameScene {
         self.atlas = renderer.atlas
         self.audio = audio
         self.input = input
+        self.controllerSession = BBCControllerSession(monitor: input.controllerMonitor, allowedModes: [.keys, .mouse, .joystick])
+        input.setDevices(mouse: controllerSession.isMouseActive, controller: controllerSession.isJoystickActive)
         self.engine = GameEngine()
         musicVolumeOn = audio.musicVolume
         // F9: what the mouse buttons fire (only with the mouse on F8); kept between runs.
@@ -113,6 +116,7 @@ final class GameScene {
     // MARK: - Commands
 
     func startGame() {
+        controllerSession.clearPauseBanner()
         engine.startNewGame()
         effects.reset()
         fade = 0
@@ -129,6 +133,7 @@ final class GameScene {
     }
 
     private func returnToTitle() {
+        controllerSession.clearPauseBanner()
         engine.returnToTitle()
         paused = false
         page = .none
@@ -153,12 +158,14 @@ final class GameScene {
 
     private func resume() {
         guard paused else { return }
+        controllerSession.clearPauseBanner()
         if engine.isPaused { engine.togglePause() }
         paused = false
     }
 
     /// F11: leaves the game for the title page, by way of the initials if the score makes the table.
     private func abandonGame() {
+        controllerSession.clearPauseBanner()
         paused = false
         if case .gameOverScreen = engine.phase {
             returnToTitle()
@@ -205,6 +212,8 @@ final class GameScene {
     /// The twelve keys on the strip, as they stand now.
     func stripKeys() -> [StripKey] {
         let settings = isTitle || paused
+        let f8Active = settings && controllerSession.canToggleF8
+        let f8State: StripKey.State = f8Active ? (controllerSession.f8IsHighlighted ? .on : .normal) : .dim
         return [
             StripKey(label: "F1", title: isTitle ? "PLAY" : (paused ? "RESUME" : "PLAYING"),
                      state: settings ? .normal : (isEntry ? .dim : .on)),
@@ -215,11 +224,11 @@ final class GameScene {
             StripKey(label: "F5", title: "HI-SCORES", state: isTitle ? (page == .scores ? .on : .normal) : .dim),
             StripKey(label: "F6", title: "CONTROLS", state: isTitle ? (page == .controls ? .on : .normal) : .dim),
             StripKey(label: "F7", title: "SCORING", state: isTitle ? (page == .scoring ? .on : .normal) : .dim),
-            StripKey(label: "F8", title: "CONTROL", status: controlMode.title, state: settings ? .normal : .dim),
+            StripKey(label: "F8", title: "CONTROL", status: controllerSession.mode.title, state: f8State),
             StripKey(label: "F9", title: "MOUSE", status: mouseFireWord,
                      state: settings && controlMode == .mouse ? .normal : .dim),
             StripKey(label: "F10", title: "FULLSCRN"),
-            StripKey(label: "F11", title: "TITLE", state: inGame ? .normal : .dim),
+            StripKey.endGame(isActiveGame: inGame, state: inGame ? .normal : .dim),
             StripKey(label: "F12", title: "HI-RES", status: isRetro ? "OFF" : "ON", state: isRetro ? .normal : .on),
         ]
     }
@@ -238,9 +247,8 @@ final class GameScene {
         case 6: page = page == .controls ? .none : .controls; audio.menuMove()
         case 7: page = page == .scoring ? .none : .scoring; audio.menuMove()
         case 8:
-            let i = controlModes.firstIndex(of: controlMode) ?? 0
-            controlMode = controlModes[(i + 1) % controlModes.count]
-            UserDefaults.standard.set(controlMode.rawValue, forKey: "controlMode")
+            controllerSession.cycleMode()
+            input.setDevices(mouse: controllerSession.isMouseActive, controller: controllerSession.isJoystickActive)
             audio.menuMove()
         case 9: toggleMouseFireMode(); audio.menuMove()
         case 10: host?.toggleFullscreen()
@@ -259,7 +267,14 @@ final class GameScene {
         time += dt
         fade = min(1, fade + Float(dt) * 1.8)
 
-        input.setDevices(mouse: controlMode == .mouse, controller: controlMode == .joystick)
+        let ctrlTick = controllerSession.tick(
+            dt: dt,
+            isPlaying: canPause && !paused,
+            isPaused: paused,
+            allowBatteryPopup: !isTitle && !isEntry
+        )
+        if ctrlTick.shouldAutoPause { pauseIfPlaying() }
+        input.setDevices(mouse: controllerSession.isMouseActive, controller: controllerSession.isJoystickActive)
         for (code, f) in KeyStrip.fKeyCodes where input.wasPressed(code) { pressKey(f) }
         if input.wasPressed(InputManager.K.m) && !isEntry { toggleMute() }
         if input.wasPressed(InputManager.K.g) && !isEntry { cycleDisplayMode() }
@@ -494,6 +509,15 @@ final class GameScene {
             drawCenterPhaseOverlays(into: &hud, W: W, H: H)
             drawHUD(into: &hud, W: W, H: H)
             if paused { drawPaused(into: &hud, W: W, H: H) }
+        }
+        if controllerSession.showLowBatteryBanner {
+            BBCOverlay.drawLowBatteryBanner(
+                percent: controllerSession.lowBatteryToastPercent,
+                time: time,
+                viewWidth: W,
+                viewHeight: H,
+                into: &hud
+            )
         }
         frame.world = world.items
         frame.hud = hud.items
@@ -870,10 +894,21 @@ final class GameScene {
     private func drawPaused(into h: inout SpriteBatch, W: Float, H: Float) {
         let s = H / 768
         h.rect(x: 0, y: 24 * s, w: W, h: H - 68 * s, color: RGBA(0, 0, 0, 0.6))
-        h.glowText("PAUSED", x: W / 2, y: H * 0.54, size: fontSize(56) * s, style: font(.display), color: color(1, 0.92, 0.8),
+        h.glowText("PAUSED", x: W / 2, y: H * 0.56, size: fontSize(56) * s, style: font(.display), color: color(1, 0.92, 0.8),
                    glowStrength: 0.5 * useCrispGlow, tracking: (isRetro ? 4 : 10) * s)
-        h.text("F2 OR ESC TO CARRY ON     F11 FOR THE TITLE PAGE", x: W / 2, y: H * 0.44, size: 15 * s, style: isRetro ? .mono : .body,
-               align: .center, color: color(0.84, 0.84, 0.92), tracking: 1.5 * s)
+        switch controllerSession.pauseBanner {
+        case .disconnected:
+            h.text("CONTROLLER DISCONNECTED", x: W / 2, y: H * 0.49, size: 18 * s, style: .mono, align: .center, color: color(1.0, 0.38, 0.24))
+            h.text("RECONNECT OR PRESS SPACE / F1 FOR KEYS", x: W / 2, y: H * 0.44, size: 14 * s, style: isRetro ? .mono : .body, align: .center, color: color(0.92, 0.96, 1))
+        case .reconnected:
+            h.text("CONTROLLER RECONNECTED", x: W / 2, y: H * 0.49, size: 18 * s, style: .mono, align: .center, color: color(0.45, 0.96, 0.44))
+            h.text("F1, F2, ESC OR OPTIONS TO RESUME", x: W / 2, y: H * 0.44, size: 14 * s, style: isRetro ? .mono : .body, align: .center, color: color(0.92, 0.96, 1))
+        case .none:
+            h.text("F2 OR ESC TO CARRY ON", x: W / 2, y: H * 0.46, size: 15 * s, style: isRetro ? .mono : .body,
+                   align: .center, color: color(0.84, 0.84, 0.92), tracking: 1.5 * s)
+        }
+        h.text("F11 TO END GAME (RETURN TO TITLE)", x: W / 2, y: H * 0.39, size: 14 * s, style: .mono, align: .center, color: gold)
+        h.text("F8: \(controllerSession.statusText(showNoController: false))", x: W / 2, y: H * 0.34, size: 14 * s, style: .mono, align: .center, color: labelBlue)
     }
 
     // MARK: - Title page
@@ -980,7 +1015,7 @@ final class GameScene {
             }
             y -= 14 * s
         }
-        h.text("F8 CHOOSES KEYS, MOUSE OR JOYSTICK   ·   NOW: \(controlMode.title)", x: W / 2, y: H * 0.105, size: 15 * s, style: .body,
+        h.text("F8 CHOOSES KEYS, MOUSE OR JOYSTICK   ·   NOW: \(controllerSession.statusText(showNoController: true))", x: W / 2, y: H * 0.105, size: 15 * s, style: .body,
                align: .center, color: color(1, 0.85, 0.45), tracking: 1.5 * s)
         pageFooter(into: &h, W: W, H: H)
     }

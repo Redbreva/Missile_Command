@@ -16,6 +16,9 @@ let package = Package(
             targets: ["MissileCommandApp"]
         )
     ],
+    dependencies: [
+        .package(url: "https://github.com/Redbreva/BBCGameKit.git", from: "1.0.1"),
+    ],
     targets: [
         .target(
             name: "MissileCommandCore",
@@ -23,7 +26,11 @@ let package = Package(
         ),
         .executableTarget(
             name: "MissileCommandApp",
-            dependencies: ["MissileCommandCore"],
+            dependencies: [
+                "MissileCommandCore",
+                .product(name: "BBCController", package: "BBCGameKit"),
+                .product(name: "BBCFrame", package: "BBCGameKit"),
+            ],
             path: "Sources/MissileCommandApp",
             linkerSettings: [
                 .linkedFramework("AppKit"),
