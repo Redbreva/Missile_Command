@@ -76,6 +76,8 @@ cat > "$APP/Contents/Info.plist" <<PLIST
     <string>public.app-category.arcade-games</string>
     <key>NSHighResolutionCapable</key>
     <true/>
+    <key>NSHumanReadableCopyright</key>
+    <string>Defend six cities from incoming ICBM waves and smart bombs in the 1980 arcade classic.</string>
     <key>GCSupportedGameControllers</key>
     <array>
         <dict>
