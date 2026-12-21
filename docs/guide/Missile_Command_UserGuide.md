@@ -1,13 +1,19 @@
 ---
 title: Missile Command
-subtitle: macOS Native Edition, version 1.3
-cover: ../10_title_micro.png
-cover_alt: The BBC Micro title page
+subtitle: macOS Native Edition — Version 1.3
+cover: ../02_wave1_classic.png
+cover_alt: Missile Command Wave 1 in Hi-Res
 palette: 7A3300 D0601A FCE8DB
 ---
-A native macOS recreation of Atari’s 1980 arcade classic Missile Command, built in Swift with AppKit, Metal, AVFoundation, GameController and CoreHaptics — zero external dependencies.
+Defend six cities from waves of incoming ICBMs, splitting MIRVs, stealth bombers, satellites, and smart bombs using three anti-missile batteries — timing every blast so its shockwave intercepts the warheads before impact.
 
-You defend six cities from waves of incoming missiles with three anti-missile batteries, aiming each shot so its blast catches the warheads before they land. The game is played in a fixed 4:3 picture over a strip of twelve red BBC Micro function keys, in the realistic **Hi-Res** picture or as a crisp 8-bit **BBC Micro** picture.
+Play in the grounded **2027 Hi-Res** aerospace edition with lit night-time skylines and billowing fireballs, or switch live (**F12**) to the crisp **BBC Micro** 8-bit pixel picture. Supports keyboard, mouse, and DualSense / Xbox game controllers.
+
+# Background
+
+Atari's 1980 arcade masterpiece **Missile Command** turned simple cursor-and-blast defence into unforgettable cold-war tension. Knowing which silo to fire from — and when to conserve interceptors — is everything.
+
+This native macOS edition faithfully recreates the three-battery pyramid system, splitting MIRVs, escalating smart bombs, and eight classic wave palettes inside the standard BBC function-key frame, with responsive mouse, keyboard, and dual-stick controller support.
 
 # Gallery
 
@@ -17,100 +23,63 @@ You defend six cities from waves of incoming missiles with three anti-missile ba
 | ![Wave 3 — Emerald Command](../03_wave3_emerald.png) | ![Wave 6 — Crimson Horizon](../04_wave6_crimson.png) |
 | ![Bonus tally](../05_bonus_tally.png) | ![Scoring page (F7)](../09_scoring.png) |
 
-# The screen
+# How to Play
 
-The game fills a fixed 4:3 picture (1024 × 768) with a strip of twelve red BBC function keys under it. The window is 1024 × 832 and keeps its shape when you resize it or go full screen, with black bars round it.
-
-- **The score line** runs along the top of the picture: **SCORE**, **HIGH** and **WAVE**.
-- **Along the bottom** are the score multiplier, the wave's colour palette (Classic Atari, Emerald Command, Crimson Horizon and so on) and the score for the next bonus city.
-- **The function-key strip** shows what each key does now. Press the key on the keyboard or click it on the strip. A key that can't be used is dimmed; a key that is on (the page you are looking at, PLAYING, PAUSE, HI-RES) is blue.
-- **The mouse pointer** always stays visible, and a click never starts a game.
-
-# The title page
-
-The title page shows the cities and batteries under the MISSILE COMMAND logo, **PRESS SPACE OR F1 TO PLAY** and the top three scores. Press **Space**, **Return** or **F1** to play. **F5** shows the whole high-score table, **F6** the controls and **F7** what each target is worth; press the key again or **Esc** to close the page.
-
-In the BBC Micro picture the title is a period one: a blocky MISSILE COMMAND built from 8 × 8 character cells in MODE 2 colours, with the page's text in the BBC font.
+- **Goal:** Protect your **six cities** using three anti-missile batteries — **Alpha** (left), **Delta** (centre, fast interceptor), and **Omega** (right). Each battery starts each wave with **10 interceptors** arranged in a 1-2-3-4 pyramid (`LOW` and `OUT` indicators warn when reserves fall).
+- **Escalating Threats:** Splitting **MIRV ICBMs**, **Strategic Bombers** and **Killer Satellites** (from Wave 2), and explosion-evading **Smart Bombs** (from Wave 6).
+- **Multipliers & Bonus Cities:** Score multipliers climb from **1× up to 6×** on higher waves. Remaining cities and unused interceptors tally bonus points at wave end. Earn a **Bonus City** every **10,000 points** (banked if all 6 cities survive and restored after the wave).
+- **Color Palettes:** Eight classic wave palettes cycle automatically across waves — including *Classic Atari*, *Emerald Command*, and *Crimson Horizon*.
 
 ![The Controls page (F6)](../08_controls.png)
 
-# Pausing
-
-**F2**, **Esc** or **P** pauses the game and shows a plain **PAUSED** screen. **F2**, **Esc** or **F1** (RESUME) carries on; **F11** goes back to the title page. You can change the control with **F8**, and the mouse fire mode with **F9**, while paused.
-
-# Features
-- **Authentic 1980 Arcade Gameplay (MissileCommandCore)**:
-  - Three ABM batteries: **Alpha** (Left), **Delta** (Center — high-velocity fast interceptor), and **Omega** (Right), each with a 10-missile 1-2-3-4 pyramid reserve plus LOW and OUT indicators.
-  - Six cities to defend, splitting MIRV ICBMs, Strategic Bombers & Killer Satellites (Wave 2+), and explosion-evading **Smart Bombs** (Wave 6+).
-  - Authentic score multipliers (1× up to 6×), end-of-wave **Bonus Points** tally, **Bonus City** every 10,000 points (banked if all 6 cities survive and restored after the wave), fast-forward doom when all cities are lost, THE END climax, and persistent Top-8 3-initial High Scores (`~/Library/Application Support/MissileCommand/highscores.json`), shown on the title page (top three) and the F5 page.
-  - All 8 classic wave colour palettes cycling across waves.
-- **Two Pictures** (F12):
-  - **Hi-Res**: Grounded, realistic military and aerospace art with no cartoon outlines: night-time city skylines with lit windows and aviation beacons, hardened concrete silos, Patriot-style interceptors, stealth flying-wing bombers, solar-array satellites, gunmetal manoeuvring warheads, billowing fireballs, and basalt terrain under a twilight sky, with HDR bloom and dynamic lighting.
-  - **BBC Micro**: Authentic integer-grid 1980 8-bit pixel sprites, an 8×8 bitmap pixel font, nearest-neighbour sampling, a jet-black sky, stepped pixel ridge terrain and crisp colour-cycling blast spheres, with a period block-letter title page in MODE 2 colours.
-- **Warmer Audio**: A 48 kHz multi-waveform synth (triangle, sine, warm saw, FM pad and filtered noise) through a hall reverb, with title and game-over music an octave lower and no square waves, and softer, lower sound effects.
-- **App Icon** in the realistic Hi-Res style.
-
-# Controls
-
-The game starts with the keyboard only. **F8** (on the title page or when paused) chooses **KEYS**, **MOUSE** or **JOYSTICK**; the choice is remembered between runs, and the mouse and the controller only play when chosen. The keyboard always works.
-
-- **Keyboard**: Arrow keys aim (Shift for fine aim), A/Z/1 Left (**Alpha**), S/X/2 Center Fast (**Delta**), D/C/3 Right (**Omega**), Space/Return Smart Nearest / Start, F2/P/Esc Pause.
-- **Mouse / Trackpad** (F8 MOUSE): Move the pointer for 1:1 aiming; Left-click fires Nearest battery (or Left **Alpha** in SILOS mode); Right-click fires fast **Delta** battery (or Right **Omega** in SILOS mode); Middle-click fires **Delta**. **F9** switches between NEAREST and SILOS on the title page or when paused, and the choice is remembered.
-- **PS5 DualSense / DualShock 4 & Xbox Wireless** (F8 JOYSTICK):
-  - **Left or Right Stick / D-Pad**: Smooth analog aiming or fine digital aim.
-  - **L1 / L2 / Square (PS) / LB / LT / X (Xbox)**: Fire Left (**Alpha**).
-  - **Triangle (PS) / Y (Xbox)**: Fire Center Fast (**Delta**).
-  - **R1 / R2 / Circle (PS) / RB / RT / B (Xbox)**: Fire Right (**Omega**).
-  - **Cross (PS) / A (Xbox)**: Smart Nearest / Confirm.
-  - **Options (PS) / Menu (Xbox)**: Pause / Resume.
-  - Includes CoreHaptics rumble and palette/damage-reactive DualSense light bar illumination.
-
-Space, Return or F1 start a game; a click never does.
-
-# Function keys
-
-Press a function key on the keyboard, or click it on the strip. Keys that can't be used are dimmed; a key that is on is blue.
-
-| Key | What | Key | What |
-|---|---|---|---|
-| F1 | Play (Resume when paused) | F7 | Scoring page (title page) |
-| F2 | Pause | F8 | Control: KEYS / MOUSE / JOYSTICK (title page or paused) |
-| F3 | Sound on/off (also M) | F9 | Mouse fire: NEAREST / SILOS (F8 on MOUSE) |
-| F4 | Music on/off | F10 | Full screen (also F or ⌃⌘F) |
-| F5 | High scores page (title page) | F11 | Back to the title page |
-| F6 | Controls page (title page) | F12 | Hi-Res on/off (off is the BBC Micro picture; also G) |
-
-# Installing a release
-1. Download `Missile-Command-v1.3-macOS-arm64.dmg` (or the `.zip`) from the Releases page on GitHub. It needs a Mac with Apple silicon and macOS 14 or later.
-2. Open the disk image and drag **Missile Command.app** into **Applications**.
-3. The app is ad hoc signed, not notarised: the first time, right-click **Missile Command.app** and choose **Open** (or allow it in **System Settings › Privacy & Security**).
-
 \pagebreak
 
-# Building & Running
+# The Screen & Function Keys
 
-Everything builds outside iCloud Drive, in `~/Developer/Builds/Missile_Command` (`MISSILE_COMMAND_BUILD_DIR` to change it).
+The game fills a fixed **4:3 picture (1024 × 768)** above a strip of twelve red BBC function keys, inside an aspect-locked window that letterboxes cleanly in full screen.
 
-## Build the Standalone `.app` Bundle
-```
-./bundle_app.sh
-open ~/Developer/Builds/Missile_Command/"Missile Command.app"
-```
+- **Top bar:** your **SCORE** (left), the **HIGH** score (centre), and the current **WAVE** (right).
+- **Bottom bar:** active score multiplier (left), current wave palette name (centre), and next bonus-city threshold (right).
+- **Function-key strip:** press a function key or click it directly. Blue keys are active; dimmed keys are unavailable right now. The arrow cursor always stays visible, and clicking never starts a game.
 
-## Run Unit Tests
-```
-./run_tests.sh
-```
+## Function Keys
 
-Make release packages (DMG, zip, checksums in `~/Developer/Builds/Missile_Command/dist/`):
+| Key | What It Does |
+|---|---|
+| F1 | **PLAY** from the title screen; **RESUME** when paused |
+| F2 | **PAUSE** and resume gameplay |
+| F3 | **SOUND** effects on / off (also **M**) |
+| F4 | **MUSIC** on / off |
+| F5 | **HI-SCORES:** view the top 8 scores (title screen) |
+| F6 | **CONTROLS:** view keyboard, mouse, and controller bindings (title screen) |
+| F7 | **SCORING:** view target values and wave rules (title screen) |
+| F8 | **CONTROL:** switch between **KEYS**, **MOUSE**, and **JOYSTICK** (title screen or paused) |
+| F9 | **MOUSE FIRE:** switch between **NEAREST** and **SILOS** (when F8 = MOUSE) |
+| F10 | **FULLSCRN:** toggle full screen (also **F** or **⌃⌘F**) |
+| F11 | **END GAME / TITLE:** end the current run and return to the title screen |
+| F12 | **HI-RES:** switch live between **2027 Hi-Res** and **BBC Micro** modes (also **G**) |
 
-```
-./package_release.sh 1.3
-```
+# Controls & Game Controllers
 
-## Regenerate Icon & Screenshots (Headless)
-```
-./bundle_app.sh
-~/Developer/Builds/Missile_Command/.build/release/MissileCommandApp --icon assets/AppIcon.png
-~/Developer/Builds/Missile_Command/.build/release/MissileCommandApp --snapshot ~/Developer/Builds/Missile_Command/snapshots
-```
+The keyboard always works. On the title screen or while paused, press **F8** to choose **KEYS**, **MOUSE**, or **JOYSTICK** (DualSense / Xbox). Your control and **F9** mouse-mode preferences are remembered between launches. If a controller disconnects or runs flat mid-game, **Missile Command pauses automatically** — reconnect to resume on controller, or keep playing on keyboard. A non-blocking low-battery banner appears when charge drops to **20% or below**. You can also pause or end a game from the **Game** menu in the macOS menu bar.
+
+| Action | Keyboard | Mouse / Trackpad (F8 MOUSE) | DualSense / Xbox (F8 JOYSTICK) |
+|---|---|---|---|
+| Start | Space, Return, or F1 | — | ✕ / A |
+| Aim | Arrows (Shift for fine aim) | 1:1 pointer tracking | Left or right stick / D-pad |
+| Fire Left (Alpha) | A, Z, or 1 | Left-click (SILOS mode) | L1, L2, or □ / LB, LT, or X |
+| Fire Centre Fast (Delta) | S, X, or 2 | Right-click (NEAREST) or middle-click | △ / Y |
+| Fire Right (Omega) | D, C, or 3 | Right-click (SILOS mode) | R1, R2, or ○ / RB, RT, or B |
+| Smart Nearest | Space or Return | Left-click (NEAREST mode) | ✕ / A |
+| Pause / Resume | F2, Esc, or P | — | Options / Menu |
+
+# Display, Audio & Saves
+
+- **Display Modes:** Press **F12** (or **⌘G**) at any time to switch between **Hi-Res** (realistic night-time skylines, hardened concrete silos, Patriot-style interceptors, stealth bombers, HDR bloom, dynamic lighting) and **BBC Micro** (integer-grid 8-bit sprites, jet-black sky, stepped pixel ridges, colour-cycling blast spheres, MODE 2 block title).
+- **Audio:** 48 kHz multi-waveform synthesis (triangle, sine, warm saw, FM pad, and filtered noise) through hall reverb, tuned warmer and an octave lower with no square waves.
+- **High Scores:** Top 8 scores with 3-letter initials are saved automatically to `~/Library/Application Support/MissileCommand/highscores.json`.
+
+# Credits
+
+- **Original game:** *Missile Command* (1980) by **Dave Theurer** / **Atari**.
+- **macOS Edition:** Native Swift, AppKit, Metal, AVFoundation, GameController, and CoreHaptics build with zero external runtime dependencies.
