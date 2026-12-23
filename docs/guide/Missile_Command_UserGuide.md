@@ -1,6 +1,6 @@
 ---
 title: Missile Command
-subtitle: macOS Native Edition — Version 1.3
+subtitle: macOS Native Edition — Version 1.4
 cover: ../02_wave1_classic.png
 cover_alt: Missile Command Wave 1 in Hi-Res
 palette: 7A3300 D0601A FCE8DB
@@ -58,6 +58,8 @@ The game fills a fixed **4:3 picture (1024 × 768)** above a strip of twelve red
 | F10 | **FULLSCRN:** toggle full screen (also **F** or **⌃⌘F**) |
 | F11 | **END GAME / TITLE:** end the current run and return to the title screen |
 | F12 | **HI-RES:** switch live between **2027 Hi-Res** and **BBC Micro** modes (also **G**) |
+
+\pagebreak
 
 # Controls & Game Controllers
 

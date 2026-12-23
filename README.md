@@ -1,4 +1,4 @@
-# Missile Command (macOS Native Edition) — v1.3
+# Missile Command (macOS Native Edition) — v1.4
 
 A standalone, native macOS recreation of the 1980 Atari arcade classic **Missile Command**, built in Swift with **AppKit**, **Metal**, **AVAudioEngine**, **GameController**, and **CoreHaptics** — with zero external dependencies.
 
@@ -22,14 +22,21 @@ The game is played in a fixed 4:3 picture over a strip of twelve red BBC Micro f
 
 | Release | What | Files |
 |---|---|---|
-| **v1.3** | Current version (this code): the BBC frame and function-key strip | `Missile-Command-v1.3-macOS-arm64.dmg`, `Missile-Command-v1.3-macOS-arm64.zip` |
+| **v1.4** | Controller pause and low-battery warning (this code) | `Missile-Command-v1.4-macOS-arm64.dmg`, `Missile-Command-v1.4-macOS-arm64.zip` |
+| **v1.3** | The BBC frame and function-key strip | `Missile-Command-v1.3-macOS-arm64.dmg`, `Missile-Command-v1.3-macOS-arm64.zip` |
 | **v1.2** | BBC Micro & Arcade CRT modes, realistic Modern HD art | `Missile-Command-v1.2-macOS-arm64.dmg`, `Missile-Command-v1.2-macOS-arm64.zip` |
 | **v1.1** | HDR renderer release | `Missile-Command-v1.1-macOS.zip` |
 | **v1.0** | First release | `Missile-Command-v1.0-macOS-arm64.dmg`, `Missile-Command-v1.0-macOS-arm64.zip` |
 
 All are on the [Releases](../../releases) page. Download the `.dmg` (or the `.zip`), open it and drag **Missile Command.app** to **Applications**; it needs a Mac with Apple silicon and macOS 14 or later. The app is ad hoc signed, not notarised: the first time, right-click **Missile Command.app** and choose **Open** (or allow it in **System Settings › Privacy & Security**).
 
-## What's New in v1.3
+## What's New in v1.4
+
+- **Losing the controller pauses the game**, and the pause screen says when it has reconnected. `Space` or `F1` carries on with the keyboard.
+- **Low-battery warning** for the controller.
+- **A clearer pause screen**, showing which controls are chosen and that `F11` ends the game.
+
+## What Was New in v1.3
 
 - **The BBC frame**: a fixed 4:3 picture (1024 × 768) over a strip of twelve red BBC function keys. The window is 1024 × 832 and keeps its shape when resized, with black bars round it. The side panels, the grid and the in-game menus have gone.
 - **Score line**: SCORE, HIGH and WAVE along the top of the picture; the score multiplier, the wave's palette name and the next bonus city along the bottom.
@@ -112,7 +119,7 @@ open ~/Developer/Builds/Missile_Command/"Missile Command.app"
 Make release packages (DMG, zip, checksums in `~/Developer/Builds/Missile_Command/dist/`):
 
 ```zsh
-./package_release.sh 1.3
+./package_release.sh 1.4
 ```
 
 ### Regenerate Icon & Screenshots (Headless)
