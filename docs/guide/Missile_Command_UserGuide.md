@@ -1,6 +1,6 @@
 ---
 title: Missile Command
-subtitle: macOS Native Edition — Version 1.4
+subtitle: macOS Native Edition — Version 1.5
 cover: ../02_wave1_classic.png
 cover_alt: Missile Command Wave 1 in Hi-Res
 palette: 7A3300 D0601A FCE8DB
@@ -77,7 +77,7 @@ The keyboard always works. On the title screen or while paused, press **F8** to 
 
 # Display, Audio & Saves
 
-- **Display Modes:** Press **F12** (or **⌘G**) at any time to switch between **Hi-Res** (realistic night-time skylines, hardened concrete silos, Patriot-style interceptors, stealth bombers, HDR bloom, dynamic lighting) and **BBC Micro** (integer-grid 8-bit sprites, jet-black sky, stepped pixel ridges, colour-cycling blast spheres, MODE 2 block title).
+- **Display Modes:** Press **F12** (or **⌘G**) at any time to switch between **Hi-Res** (realistic night-time skylines, hardened concrete silos, Patriot-style interceptors, stealth bombers, HDR bloom, dynamic lighting) and **BBC Micro** (integer-grid 8-bit sprites, jet-black sky, stepped pixel ridges, colour-cycling blast spheres, MODE 2 block title). The first time you play, the game starts in the BBC Micro picture; after that it starts in whichever you used last.
 - **Audio:** 48 kHz multi-waveform synthesis (triangle, sine, warm saw, FM pad, and filtered noise) through hall reverb, tuned warmer and an octave lower with no square waves.
 - **High Scores:** Top 8 scores with 3-letter initials are saved automatically to `~/Library/Application Support/MissileCommand/highscores.json`.
 

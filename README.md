@@ -1,4 +1,4 @@
-# Missile Command (macOS Native Edition) — v1.4
+# Missile Command (macOS Native Edition) — v1.5
 
 A standalone, native macOS recreation of the 1980 Atari arcade classic **Missile Command**, built in Swift with **AppKit**, **Metal**, **AVAudioEngine**, **GameController**, and **CoreHaptics** — with zero external dependencies.
 
@@ -22,7 +22,8 @@ The game is played in a fixed 4:3 picture over a strip of twelve red BBC Micro f
 
 | Release | What | Files |
 |---|---|---|
-| **v1.4** | Controller pause and low-battery warning (this code) | `Missile-Command-v1.4-macOS-arm64.dmg`, `Missile-Command-v1.4-macOS-arm64.zip` |
+| **v1.5** | Remembered display (this code) | `Missile-Command-v1.5-macOS-arm64.dmg`, `Missile-Command-v1.5-macOS-arm64.zip` |
+| **v1.4** | Controller pause and low-battery warning | `Missile-Command-v1.4-macOS-arm64.dmg`, `Missile-Command-v1.4-macOS-arm64.zip` |
 | **v1.3** | The BBC frame and function-key strip | `Missile-Command-v1.3-macOS-arm64.dmg`, `Missile-Command-v1.3-macOS-arm64.zip` |
 | **v1.2** | BBC Micro & Arcade CRT modes, realistic Modern HD art | `Missile-Command-v1.2-macOS-arm64.dmg`, `Missile-Command-v1.2-macOS-arm64.zip` |
 | **v1.1** | HDR renderer release | `Missile-Command-v1.1-macOS.zip` |
@@ -30,7 +31,13 @@ The game is played in a fixed 4:3 picture over a strip of twelve red BBC Micro f
 
 All are on the [Releases](../../releases) page. Download the `.dmg` (or the `.zip`), open it and drag **Missile Command.app** to **Applications**; it needs a Mac with Apple silicon and macOS 14 or later. The app is ad hoc signed, not notarised: the first time, right-click **Missile Command.app** and choose **Open** (or allow it in **System Settings › Privacy & Security**).
 
-## What's New in v1.4
+## What's New in v1.5
+
+- **The game remembers your display**: it now starts in the BBC Micro picture the first time (it always started in Hi-Res), then in whichever you last chose with `F12`.
+
+The game is unchanged.
+
+## What Was New in v1.4
 
 - **Losing the controller pauses the game**, and the pause screen says when it has reconnected. `Space` or `F1` carries on with the keyboard.
 - **Low-battery warning** for the controller.
@@ -119,7 +126,7 @@ open ~/Developer/Builds/Missile_Command/"Missile Command.app"
 Make release packages (DMG, zip, checksums in `~/Developer/Builds/Missile_Command/dist/`):
 
 ```zsh
-./package_release.sh 1.4
+./package_release.sh 1.5
 ```
 
 ### Regenerate Icon & Screenshots (Headless)
