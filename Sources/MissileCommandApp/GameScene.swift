@@ -939,6 +939,9 @@ final class GameScene {
         if isRetro {
             // Two lines of block letters: a burning warhead over the cool blue of the defences.
             let y = BBCTitle.yellow, r = BBCTitle.red, c = BBCTitle.cyan, wh = BBCTitle.white
+            // On their own black, so the missiles don't show between the letters.
+            TitlePanel.bbcTitle("MISSILE", into: &h, cx: W / 2, cy: ly + 52 * s, width: logoW, maxPixel: 12 * s, scale: s)
+            TitlePanel.bbcTitle("COMMAND", into: &h, cx: W / 2, cy: ly - 52 * s, width: logoW, maxPixel: 12 * s, scale: s)
             BBCTitle.draw("MISSILE", into: &h, cx: W / 2, cy: ly + 52 * s, width: logoW, maxPixel: 12 * s, rows: [y, y, y, y, r, r, r, r])
             BBCTitle.draw("COMMAND", into: &h, cx: W / 2, cy: ly - 52 * s, width: logoW, maxPixel: 12 * s,
                           rows: [wh, wh, c, c, c, c, c, c])
@@ -947,12 +950,19 @@ final class GameScene {
             h.sprite("logo", x: W / 2, y: ly, w: logoW, h: logoH)
         }
         let tagY = isRetro ? ly - 136 * s : ly - logoH * 0.6
-        h.text("DEFEND THE CITIES.  HOLD THE SKY.", x: W / 2, y: tagY, size: (isRetro ? 16 : 17) * s, style: textStyle,
-               align: .center, color: color(1, 0.88, 0.56), tracking: (isRetro ? 2 : 5) * s)
+        // Each line of text on its own translucent black, so missiles and explosions don't run through it.
+        let tag = "DEFEND THE CITIES.  HOLD THE SKY.", tagSize = (isRetro ? 16 : 17) * s, tagTracking = (isRetro ? 2 : 5) * s
+        TitlePanel.line(into: &h, cx: W / 2, y: tagY, width: h.textWidth(tag, size: tagSize, style: textStyle, tracking: tagTracking), size: tagSize, scale: s, style: panel)
+        h.text(tag, x: W / 2, y: tagY, size: tagSize, style: textStyle, align: .center, color: color(1, 0.88, 0.56), tracking: tagTracking)
 
         let blink: Float = Int(time * 2) % 2 == 0 ? 1 : 0.55
-        h.glowText("PRESS SPACE OR F1 TO PLAY", x: W / 2, y: H * 0.49, size: (isRetro ? 23 : 25) * s, style: isRetro ? .mono : .display,
-                   color: gold * blink, glowStrength: isRetro ? 0 : 0.3, tracking: (isRetro ? 1 : 3) * s)
+        let press = "PRESS SPACE OR F1 TO PLAY", pressStyle: FontStyle = isRetro ? .mono : .display
+        let pressSize = (isRetro ? 23 : 25) * s, pressTracking = (isRetro ? 1 : 3) * s
+        TitlePanel.line(into: &h, cx: W / 2, y: H * 0.49, width: h.textWidth(press, size: pressSize, style: pressStyle, tracking: pressTracking), size: pressSize, scale: s, style: panel)
+        h.glowText(press, x: W / 2, y: H * 0.49, size: pressSize, style: pressStyle, color: gold * blink,
+                   glowStrength: isRetro ? 0 : 0.3, tracking: pressTracking)
+        let shown = min(engine.highScoreStore.entries.count, 3)
+        if shown > 0 { TitlePanel.rows(into: &h, cx: W / 2, first: H * 0.41, last: H * 0.41 - Float(shown - 1) * 26 * s, width: 268 * s, scale: s, style: panel) }
         for (i, e) in engine.highScoreStore.entries.prefix(3).enumerated() {
             let y = H * 0.41 - Float(i) * 26 * s
             h.text("\(i + 1).", x: W / 2 - 110 * s, y: y, size: 18 * s, style: .mono, color: labelBlue)
@@ -960,9 +970,15 @@ final class GameScene {
             h.text("\(e.score)", x: W / 2 + 110 * s, y: y, size: 18 * s, style: .mono, align: .right, color: ink)
         }
         // Above the cities and silos along the bottom of the field.
-        h.text("F5 HIGH SCORES   ·   F6 CONTROLS   ·   F7 SCORING", x: W / 2, y: H * 0.27, size: 14 * s, style: textStyle,
-               align: .center, color: grey, tracking: 1 * s)
+        let hint = "F5 HIGH SCORES   ·   F6 CONTROLS   ·   F7 SCORING"
+        TitlePanel.line(into: &h, cx: W / 2, y: H * 0.27, width: h.textWidth(hint, size: 14 * s, style: textStyle, tracking: 1 * s), size: 14 * s, scale: s, style: panel)
+        h.text(hint, x: W / 2, y: H * 0.27, size: 14 * s, style: textStyle, align: .center,
+               color: grey, tracking: 1 * s)
     }
+
+    /// Behind title text: 70% black in Hi-Res; solid black in the BBC Micro picture, whose field is already
+    /// black, so missiles and explosions stop cleanly at the panel's edge.
+    private var panel: TitlePanel.Style { .standard(bbc: isRetro) }
 
     private func pageHeading(_ title: String, into h: inout SpriteBatch, W: Float, H: Float) {
         let s = H / 768
