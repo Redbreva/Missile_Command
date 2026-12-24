@@ -117,6 +117,7 @@ final class GameScene {
 
     func startGame() {
         controllerSession.clearPauseBanner()
+        input.dropStartKeys()
         engine.startNewGame()
         effects.reset()
         fade = 0

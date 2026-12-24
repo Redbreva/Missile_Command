@@ -1,6 +1,6 @@
 ---
 title: Missile Command
-subtitle: macOS Native Edition — Version 1.5
+subtitle: macOS Native Edition — Version 1.6
 cover: ../02_wave1_classic.png
 cover_alt: Missile Command Wave 1 in Hi-Res
 palette: 7A3300 D0601A FCE8DB
