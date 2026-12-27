@@ -1,4 +1,4 @@
-# Missile Command (macOS Native Edition) — v1.7
+# Missile Command (macOS Native Edition) — v1.8
 
 A standalone, native macOS recreation of the 1980 Atari arcade classic **Missile Command**, built in Swift with **AppKit**, **Metal**, **AVAudioEngine**, **GameController**, and **CoreHaptics** — with zero external dependencies.
 
@@ -22,7 +22,8 @@ The game is played in a fixed 4:3 picture over a strip of twelve red BBC Micro f
 
 | Release | What | Files |
 |---|---|---|
-| **v1.7** | Click to start with the mouse (this code) | `Missile-Command-v1.7-macOS-arm64.dmg`, `Missile-Command-v1.7-macOS-arm64.zip` |
+| **v1.8** | Controller pause button fixed (this code) | `Missile-Command-v1.8-macOS-arm64.dmg`, `Missile-Command-v1.8-macOS-arm64.zip` |
+| **v1.7** | Click to start with the mouse | `Missile-Command-v1.7-macOS-arm64.dmg`, `Missile-Command-v1.7-macOS-arm64.zip` |
 | **v1.6** | Clearer title page and a clean start | `Missile-Command-v1.6-macOS-arm64.dmg`, `Missile-Command-v1.6-macOS-arm64.zip` |
 | **v1.5** | Remembered display | `Missile-Command-v1.5-macOS-arm64.dmg`, `Missile-Command-v1.5-macOS-arm64.zip` |
 | **v1.4** | Controller pause and low-battery warning | `Missile-Command-v1.4-macOS-arm64.dmg`, `Missile-Command-v1.4-macOS-arm64.zip` |
@@ -33,7 +34,11 @@ The game is played in a fixed 4:3 picture over a strip of twelve red BBC Micro f
 
 All are on the [Releases](../../releases) page. Download the `.dmg` (or the `.zip`), open it and drag **Missile Command.app** to **Applications**; it needs a Mac with Apple silicon and macOS 14 or later. The app is ad hoc signed, not notarised: the first time, right-click **Missile Command.app** and choose **Open** (or allow it in **System Settings › Privacy & Security**).
 
-## What's New in v1.7
+## What's New in v1.8
+
+- **The controller's pause button works**: with JOYSTICK chosen on `F8`, pressing Options (or Menu) paused the game and resumed it at once, so it seemed to do nothing. Now it pauses, and a second press resumes.
+
+## What Was New in v1.7
 
 - **Click to start**: with MOUSE chosen on `F8`, a click on the picture now starts the game, and closes the High scores, Controls and Scoring pages. The title page says so. With KEYS or JOYSTICK, a click still does nothing.
 
@@ -137,7 +142,7 @@ open ~/Developer/Builds/Missile_Command/"Missile Command.app"
 Make release packages (DMG, zip, checksums in `~/Developer/Builds/Missile_Command/dist/`):
 
 ```zsh
-./package_release.sh 1.7
+./package_release.sh 1.8
 ```
 
 ### Regenerate Icon & Screenshots (Headless)
