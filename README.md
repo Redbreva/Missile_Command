@@ -1,4 +1,4 @@
-# Missile Command (macOS Native Edition) — v1.6
+# Missile Command (macOS Native Edition) — v1.7
 
 A standalone, native macOS recreation of the 1980 Atari arcade classic **Missile Command**, built in Swift with **AppKit**, **Metal**, **AVAudioEngine**, **GameController**, and **CoreHaptics** — with zero external dependencies.
 
@@ -22,7 +22,8 @@ The game is played in a fixed 4:3 picture over a strip of twelve red BBC Micro f
 
 | Release | What | Files |
 |---|---|---|
-| **v1.6** | Clearer title page and a clean start (this code) | `Missile-Command-v1.6-macOS-arm64.dmg`, `Missile-Command-v1.6-macOS-arm64.zip` |
+| **v1.7** | Click to start with the mouse (this code) | `Missile-Command-v1.7-macOS-arm64.dmg`, `Missile-Command-v1.7-macOS-arm64.zip` |
+| **v1.6** | Clearer title page and a clean start | `Missile-Command-v1.6-macOS-arm64.dmg`, `Missile-Command-v1.6-macOS-arm64.zip` |
 | **v1.5** | Remembered display | `Missile-Command-v1.5-macOS-arm64.dmg`, `Missile-Command-v1.5-macOS-arm64.zip` |
 | **v1.4** | Controller pause and low-battery warning | `Missile-Command-v1.4-macOS-arm64.dmg`, `Missile-Command-v1.4-macOS-arm64.zip` |
 | **v1.3** | The BBC frame and function-key strip | `Missile-Command-v1.3-macOS-arm64.dmg`, `Missile-Command-v1.3-macOS-arm64.zip` |
@@ -32,7 +33,11 @@ The game is played in a fixed 4:3 picture over a strip of twelve red BBC Micro f
 
 All are on the [Releases](../../releases) page. Download the `.dmg` (or the `.zip`), open it and drag **Missile Command.app** to **Applications**; it needs a Mac with Apple silicon and macOS 14 or later. The app is ad hoc signed, not notarised: the first time, right-click **Missile Command.app** and choose **Open** (or allow it in **System Settings › Privacy & Security**).
 
-## What's New in v1.6
+## What's New in v1.7
+
+- **Click to start**: with MOUSE chosen on `F8`, a click on the picture now starts the game, and closes the High scores, Controls and Scoring pages. The title page says so. With KEYS or JOYSTICK, a click still does nothing.
+
+## What Was New in v1.6
 
 - **A clearer title page**: the lettering stands on dark panels, so the scene no longer shows through it.
 - **A clean start**: the key or button that starts a game is no longer also taken as your first move or shot in it.
@@ -93,7 +98,7 @@ The game starts with the keyboard only. **F8** (on the title page or when paused
   - **Options (PS) / Menu (Xbox)**: Pause / Resume.
   - Includes CoreHaptics rumble and palette/damage-reactive DualSense light bar illumination.
 
-Space, Return or F1 start a game; a click never does.
+Space, Return or F1 start a game. With MOUSE chosen, so does a click on the picture; with KEYS or JOYSTICK, a click never does.
 
 The function keys (press them, or click them on the strip):
 
@@ -132,7 +137,7 @@ open ~/Developer/Builds/Missile_Command/"Missile Command.app"
 Make release packages (DMG, zip, checksums in `~/Developer/Builds/Missile_Command/dist/`):
 
 ```zsh
-./package_release.sh 1.6
+./package_release.sh 1.7
 ```
 
 ### Regenerate Icon & Screenshots (Headless)

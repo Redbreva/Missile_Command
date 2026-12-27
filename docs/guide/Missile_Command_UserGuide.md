@@ -1,6 +1,6 @@
 ---
 title: Missile Command
-subtitle: macOS Native Edition — Version 1.6
+subtitle: macOS Native Edition — Version 1.7
 cover: ../02_wave1_classic.png
 cover_alt: Missile Command Wave 1 in Hi-Res
 palette: 7A3300 D0601A FCE8DB
@@ -40,7 +40,7 @@ The game fills a fixed **4:3 picture (1024 × 768)** above a strip of twelve red
 
 - **Top bar:** your **SCORE** (left), the **HIGH** score (centre), and the current **WAVE** (right).
 - **Bottom bar:** active score multiplier (left), current wave palette name (centre), and next bonus-city threshold (right).
-- **Function-key strip:** press a function key or click it directly. Blue keys are active; dimmed keys are unavailable right now. The arrow cursor always stays visible, and clicking never starts a game.
+- **Function-key strip:** press a function key or click it directly. Blue keys are active; dimmed keys are unavailable right now. The arrow cursor always stays visible. Clicking the picture starts a game only when **MOUSE** is chosen with F8.
 
 ## Function Keys
 
@@ -67,7 +67,7 @@ The keyboard always works. On the title screen or while paused, press **F8** to 
 
 | Action | Keyboard | Mouse / Trackpad (F8 MOUSE) | DualSense / Xbox (F8 JOYSTICK) |
 |---|---|---|---|
-| Start | Space, Return, or F1 | — | ✕ / A |
+| Start | Space, Return, or F1 | Click the picture | ✕ / A |
 | Aim | Arrows (Shift for fine aim) | 1:1 pointer tracking | Left or right stick / D-pad |
 | Fire Left (Alpha) | A, Z, or 1 | Left-click (SILOS mode) | L1, L2, or □ / LB, LT, or X |
 | Fire Centre Fast (Delta) | S, X, or 2 | Right-click (NEAREST) or middle-click | △ / Y |

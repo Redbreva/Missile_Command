@@ -35,6 +35,8 @@ final class InputManager {
 
     var mousePoint: CGPoint?
     private var mouseMovedSinceLast = false
+    /// A left click on the picture since the last frame; only ever true with MOUSE chosen on F8. It starts a game.
+    private(set) var mouseClicked = false
     private var pendingFires: [FireCommand] = []
     /// The mouse and the controller only count when the player has switched them on (F8).
     private(set) var mouseEnabled = false
@@ -122,6 +124,7 @@ final class InputManager {
     func mouseButton(_ which: Int, down: Bool) {
         guard mouseEnabled, down else { return }
         lastDevice = .mouse
+        if which == 0 { mouseClicked = true }
         switch (which, mouseFireMode) {
         case (0, .smartNearest):     pendingFires.append(.nearest)
         case (0, .threeButtonSilos): pendingFires.append(.silo(.left))
@@ -141,12 +144,13 @@ final class InputManager {
         lastDevice = enable ? (controller.map(Self.kind(of:)) ?? .gamepad) : (mouse ? .mouse : .keyboard)
     }
 
-    /// Space, Return or A has just started the game, and must be let go before it does anything in it.
+    /// Space, Return, A or a click has just started the game, and must be let go before it does anything in it.
     func dropStartKeys() {
         for k in [K.space, K.enter, K.keypadEnter] {
             keys.remove(k)
             pressedThisFrame.remove(k)
         }
+        pendingFires.removeAll()
         startHeld = true
     }
 
@@ -160,6 +164,7 @@ final class InputManager {
         keys.removeAll()
         pendingFires.removeAll()
         mouseMovedSinceLast = false
+        mouseClicked = false
     }
 
     enum K {
@@ -181,6 +186,7 @@ final class InputManager {
         pressedThisFrame.removeAll()
         typedCharacters.removeAll()
         mouseMovedSinceLast = false
+        mouseClicked = false
         pendingFires.removeAll(keepingCapacity: true)
     }
 
