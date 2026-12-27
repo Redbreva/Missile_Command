@@ -332,7 +332,7 @@ final class GameScene {
         audio.smartBombOn = false
         let m = input.menu()
         // The drop-out screen offers Space for the keys
-        if m.pause || m.back || input.consumeControllerPauseEdge() || (controllerSession.pauseBanner == .disconnected && m.confirm) { resume() }
+        if m.pause || m.back || (controllerSession.pauseBanner == .disconnected && m.confirm) { resume() }
     }
 
     private func updateEntry() {
@@ -359,7 +359,7 @@ final class GameScene {
 
     private func updatePlaying(_ dt: Double) {
         let m = input.menu()
-        if m.pause || input.consumeControllerPauseEdge() {
+        if m.pause {
             pauseIfPlaying()
             return
         }
