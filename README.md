@@ -147,12 +147,18 @@ Make release packages (DMG, zip, checksums in `~/Developer/Builds/Missile_Comman
 ~/Developer/Builds/Missile_Command/.build/release/MissileCommandApp --snapshot ~/Developer/Builds/Missile_Command/snapshots
 ```
 
+### In a browser
+
+`Web` builds the same game for a web browser, from the same source: see [Web/README.md](Web/README.md). It is not part of the
+Mac downloads, and the Mac app doesn't need it.
+
 ## Project Structure
 
 | Path | What |
 |---|---|
 | `Sources/MissileCommandCore/` | The game: engine (`GameEngine.swift`), entities, waves (`WaveConfig.swift`), the wave colours (`ArcadePalettes.swift`), high scores |
 | `Sources/MissileCommandApp/` | The Mac app: Metal renderer and shaders (`Renderer.swift`, `Shaders.swift`), the 4:3 picture and function-key strip (`BBCFrame.swift`), the BBC Micro block title (`BBCTitle.swift`), HD art (`Art.swift`), 8-bit art and pixel font (`RetroArt.swift`), sprite atlas (`Atlas.swift`), title page, pages and effects (`GameScene.swift`), audio, input, app icon and `--snapshot` |
+| `Web/` | The browser version: its own shaders and settings; the rest is shared, in BBCGameKit |
 | `Tests/MissileCommandCoreTests/` | The tests |
 | `assets/` | The app icon |
 | `docs/` | The gallery pictures, and `guide/` (the user guide's source) |
